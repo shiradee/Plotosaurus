@@ -21,13 +21,13 @@ export default function Home() {
         <div className="choices">
           <Link href="/plan/new" className="choice" style={{ textDecoration: "none" }}>
             <span>
-              <b>Romance</b>
+              <b><span aria-hidden="true">❤️ </span>Romance</b>
               <span>You plan the date. Your date can add preferences from a link, no account needed.</span>
             </span>
           </Link>
           <div className="choice" aria-disabled="true" style={{ opacity: 0.55 }}>
             <span>
-              <b>Friends &amp; family</b>
+              <b><span aria-hidden="true">🧑‍🤝‍🧑 </span>Friends &amp; family</b>
               <span>Plan an outing together and vote. Coming soon.</span>
             </span>
           </div>
