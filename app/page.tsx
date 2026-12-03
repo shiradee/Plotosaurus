@@ -6,9 +6,12 @@ export default function Home() {
     <main className="shell">
       <header className="topbar"><Wordmark href={null} /><Link href="/dates" className="small">My dates</Link></header>
       <div className="stack" style={{ gap: 24 }}>
-        <div className="hero mint" aria-hidden="true" style={{ padding: "28px 0 14px" }}>
+        <div className="scene" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/plottie.svg" alt="" width={130} height={156} style={{ width: 130 }} />
+          <img className="scene-bg" src="/scenes/beach.svg" alt="" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="scene-plottie" src="/plottie.svg" alt="" width={110} height={132} />
+          <span className="scene-heart">♥</span>
         </div>
         <div className="stack-sm">
           <h1>Plan a date in San Diego</h1>

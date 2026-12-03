@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 488 220" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE3D6"/><stop offset="1" stop-color="#FFF1E8"/></linearGradient>
+  </defs>
+  <rect width="488" height="220" fill="url(#sky)"/>
+  <circle cx="244" cy="128" r="58" fill="#FF8A5B" opacity=".9"/>
+  <!-- Coronado bridge, far away -->
+  <path d="M40 120 Q 140 92 250 112 T 470 104" fill="none" stroke="#1F7A80" stroke-width="3" opacity=".35"/>
+  <g stroke="#1F7A80" stroke-width="2" opacity=".3"><path d="M90 108v20M140 102v26M190 101v27M300 108v20M350 107v21M410 104v24"/></g>
+  <!-- ocean -->
+  <rect y="126" width="488" height="56" fill="#1F7A80"/>
+  <g stroke="#C9E2DD" stroke-width="2.5" stroke-linecap="round" opacity=".7" fill="none">
+    <path d="M30 144h40M110 156h56M330 146h44M400 160h50M210 166h30"/>
+  </g>
+  <path d="M196 140h96" stroke="#FFE3D6" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <!-- sand -->
+  <path d="M0 176 Q 244 160 488 176 V220 H0Z" fill="#F3EED8"/>
+  <!-- palms -->
+  <g fill="#173F47">
+    <path d="M52 220 C 56 180, 62 140, 74 104 l6 2 C 70 142, 66 182, 64 220Z"/>
+    <path d="M77 104c-20-10-42-6-56 6 20-4 36-2 52 2zm2 0c4-20 22-32 42-32-16 8-28 18-36 34zm0 2c22-6 44 2 54 18-18-10-34-12-52-14zm-4-2c-14-16-36-18-52-10 18 0 34 4 48 14z"/>
+    <path d="M430 220 C 428 186, 424 156, 414 130 l6-2 C 430 154, 436 186, 440 220Z"/>
+    <path d="M416 130c18-10 38-8 50 4-18-4-32-2-46 0zm-2 0c-4-18-20-28-38-28 14 6 26 16 32 30zm0 2c-20-4-38 4-46 18 16-10 30-12 44-14z"/>
+  </g>
+</svg>
