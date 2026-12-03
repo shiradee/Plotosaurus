@@ -67,7 +67,7 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved }: {
   }, [ready, rec.rounds.length, post]);
 
   let body: React.ReactNode;
-  if (rec.chosen) body = <Confirmed rec={rec} partnerUrl={partnerUrl} icsUrl={icsUrl} />;
+  if (rec.chosen) body = <Confirmed rec={rec} partnerUrl={partnerUrl} icsUrl={icsUrl} saved={saved} />;
   else if (rec.rounds.length) body = <>{status !== "expired" && <Outcome rec={rec} status={status} />}<Options rec={rec} busy={busy} saving={action === "choose"} onMore={(reasons, text) => post("plans", { reasons, text })} onChoose={(round, index, reveal) => post("choose", { round, index, reveal })} /></>;
   else if (status === "waiting") body = <Waiting rec={rec} partnerUrl={partnerUrl} busy={busy} onSkip={() => post("plans")} />;
   else body = (
@@ -90,7 +90,7 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved }: {
       <div className="stack" style={{ gap: 20 }}>
         {body}
         {error && <div className="error" role="alert">{error}</div>}
-        {!saved && <SaveDate token={rec.plannerToken} />}
+        {!saved && !rec.chosen && <SaveDate token={rec.plannerToken} />}
       </div>
     </main>
   );
@@ -254,7 +254,7 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
   );
 }
 
-function Confirmed({ rec, partnerUrl, icsUrl }: { rec: DateRecord; partnerUrl: string; icsUrl: string }) {
+function Confirmed({ rec, partnerUrl, icsUrl, saved }: { rec: DateRecord; partnerUrl: string; icsUrl: string; saved: boolean }) {
   const { copied, copy } = useCopy();
   const plan = rec.rounds[rec.chosen!.round].plans[rec.chosen!.index];
   const them = rec.setup.partnerName;
@@ -323,15 +323,16 @@ function Confirmed({ rec, partnerUrl, icsUrl }: { rec: DateRecord; partnerUrl: s
       )}
 
       <PlanCard plan={plan} />
+      {!saved && <SaveDate token={rec.plannerToken} />}
 
       <div className="card lime stack" style={{ textAlign: "center", padding: "24px 16px" }}>
         <div className="stack-sm">
           <h2>Enjoy your date with {them}!</h2>
           <p className="muted small">This plan is saved. Open this page on the day for times, directions and play prompts.</p>
         </div>
-        <div className="row">
-          <Link className="btn secondary" href="/dates">My dates</Link>
+        <div className="stack-sm">
           <Link className="btn" href="/plan/new">Plan another date</Link>
+          <Link className="btn secondary" href="/dates">See my dates</Link>
         </div>
       </div>
     </>
