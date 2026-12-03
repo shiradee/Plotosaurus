@@ -51,8 +51,8 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
 
   function check(): string {
     if (step === "names") {
-      if (needsInviteCode && !inviteCode.trim()) return "Enter the invite code you were given.";
       if (!setup.plannerName.trim() || !setup.partnerName.trim()) return "Enter both first names.";
+      if (needsInviteCode && !inviteCode.trim()) return "Enter the invite code you were given.";
     }
     if (step === "where") {
       if (!answers.availability.length) return "Pick at least one time that works for you.";
@@ -69,6 +69,15 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
     const msg = check();
     setError(msg);
     if (msg) return;
+    if (step === "names" && needsInviteCode) {
+      setBusy(true);
+      const r = await fetch("/api/invite-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: inviteCode }) }).catch(() => null);
+      setBusy(false);
+      if (!r || !r.ok) {
+        setError(r?.status === 403 ? "That invite code doesn't match. Check the code you were sent." : "Something went wrong. Try again.");
+        return;
+      }
+    }
     if (!last) {
       setI(i + 1);
       window.scrollTo({ top: 0 });
@@ -107,17 +116,17 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
         {step === "names" && (
           <>
             <h1>Who&apos;s the date with?</h1>
-            {needsInviteCode && (
-              <label className="field">Invite code <span className="hint">Plotosaurus is in a private test. Use the code you were sent.</span>
-                <input type="text" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} autoComplete="off" />
-              </label>
-            )}
             <label className="field">Your first name
               <input type="text" value={setup.plannerName} maxLength={40} autoComplete="given-name" onChange={(e) => set({ plannerName: e.target.value })} />
             </label>
             <label className="field">Their first name
               <input type="text" value={setup.partnerName} maxLength={40} autoComplete="off" onChange={(e) => set({ partnerName: e.target.value })} />
             </label>
+            {needsInviteCode && (
+              <label className="field" style={{ borderTop: "1px solid var(--line)", paddingTop: 20 }}>Invite code <span className="hint">Plotosaurus is in a private test. Use the code you were sent.</span>
+                <input type="text" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} autoComplete="off" autoCapitalize="none" />
+              </label>
+            )}
           </>
         )}
 
