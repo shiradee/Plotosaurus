@@ -102,6 +102,7 @@ export interface Round {
   feedbackText: string;
   plans: Plan[];
   source: "claude" | "sample";
+  usage?: { model: string; inputTokens: number; outputTokens: number; costUsd: number; seconds: number };
 }
 
 export interface DateRecord {
@@ -118,4 +119,5 @@ export interface DateRecord {
   rounds: Round[];
   chosen?: { round: number; index: number; reveal: "full" | "hints"; chosenAt: string };
   ownerEmail?: string; // set once the planner signs in
+  demo?: boolean; // demo date: sample plans, no Claude calls
 }

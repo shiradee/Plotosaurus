@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { findByToken, saveDate } from "@/lib/store";
 import { makePlans } from "@/lib/generate";
+import { clientIp, countPersonRound, recordSpend, spendBlock } from "@/lib/spend";
 
 export const maxDuration = 300;
-const MAX_ROUNDS = 12;
+const MAX_ROUNDS = 6;
 const Body = z.object({ reasons: z.array(z.string().max(40)).max(10).default([]), text: z.string().max(400).default("") });
 
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -14,9 +15,25 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   if (rec.rounds.length >= MAX_ROUNDS) {
     return NextResponse.json({ error: "You've reached the limit of option rounds for this date. Start a new plan to keep going." }, { status: 429 });
   }
+  const ip = clientIp(req);
+  if (!rec.demo) {
+    const block = await spendBlock(ip);
+    if (block) {
+      return NextResponse.json({
+        limit: block,
+        error: block === "daily"
+          ? "Plotosaurus has made all the plans it can for today. New plans open again at midnight Pacific time. Your answers are saved, so come back tomorrow and tap Make plans."
+          : "You've made the most plans allowed in one day. Your answers are saved, so come back tomorrow and tap Make plans.",
+      }, { status: 429 });
+    }
+  }
   const body = Body.parse(await req.json().catch(() => ({})));
   try {
     const round = await makePlans(rec, body.reasons, body.text);
+    if (round.usage) {
+      await recordSpend(round.usage.costUsd).catch((e) => console.error("spend", e));
+      await countPersonRound(ip).catch(() => {});
+    }
     rec.rounds.push(round);
     await saveDate(rec);
     return NextResponse.json({ ok: true });

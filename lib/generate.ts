@@ -5,6 +5,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { DateRecord, Plan, Round } from "./types";
 import { combine, type Combined } from "./merge";
+import { costUsd, planModel } from "./spend";
 import { FAMILIARITY, OUTFITS, PLAY_LEVELS, REGIONS, SCALES, formatDay } from "./options";
 
 const StopSchema = z.object({
@@ -98,20 +99,23 @@ function feedbackText(rec: DateRecord, reasons: string[], text: string): string 
   return `\n\nEarlier options the planner passed on (do not repeat these places):\n${earlier}\n\nWhat was off: ${[...reasons, text].filter(Boolean).join("; ") || "not specified"}. Adjust the next three options for this.`;
 }
 
-export async function makePlans(rec: DateRecord, reasons: string[] = [], text = ""): Promise<Round> {
+export async function makePlans(rec: DateRecord, reasons: string[] = [], text = "", opts: { model?: string } = {}): Promise<Round> {
   const c = combine(rec);
   const base = { createdAt: new Date().toISOString(), feedbackReasons: reasons, feedbackText: text };
 
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.ANTHROPIC_API_KEY || rec.demo) {
     return { ...base, plans: samplePlans(c), source: "sample" };
   }
 
+  const model = opts.model ?? planModel();
+  // Haiku has no server-side fallback; Opus and Sonnet fall back on a refusal.
+  const fallback = model.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
   const client = new Anthropic();
+  const started = Date.now();
   const response = await client.beta.messages.parse({
-    model: "claude-opus-5-5",
+    model,
     max_tokens: 16000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    ...fallback,
     output_config: { effort: "medium", format: betaZodOutputFormat(ResultSchema) },
     system: SYSTEM,
     messages: [{ role: "user", content: describe(rec, c) + feedbackText(rec, reasons, text) + "\n\nMake three plans." }],
@@ -121,7 +125,9 @@ export async function makePlans(rec: DateRecord, reasons: string[] = [], text = 
     throw new Error("Couldn't make plans this time. Please try again.");
   }
   const plans = response.parsed_output.plans.slice(0, 3).map(clean);
-  return { ...base, plans, source: "claude" };
+  const { input_tokens, output_tokens } = response.usage;
+  const usage = { model: response.model, inputTokens: input_tokens, outputTokens: output_tokens, costUsd: costUsd(response.model, input_tokens, output_tokens), seconds: Math.round((Date.now() - started) / 1000) };
+  return { ...base, plans, source: "claude", usage };
 }
 
 function clean(p: Plan): Plan {
