@@ -328,7 +328,7 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved }: { rec: DateRecord; partne
       <div className="card lime stack" style={{ textAlign: "center", padding: "24px 16px" }}>
         <div className="stack-sm">
           <h2>Enjoy your date with {them}!</h2>
-          <p className="muted small">This plan is saved. Open this page on the day for times, directions and play prompts.</p>
+          <p className="muted small">Open this page on the day for times, directions and play prompts.</p>
         </div>
         <div className="stack-sm">
           <Link className="btn" href="/plan/new">Plan another date</Link>
