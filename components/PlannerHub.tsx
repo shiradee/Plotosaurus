@@ -334,6 +334,7 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved }: { rec: DateRecord; partne
           <Link className="btn" href="/plan/new">Plan another date</Link>
           <Link className="btn secondary" href="/dates">See my dates</Link>
         </div>
+        <p className="small">After your date, <Link href={`/feedback?r=planner&d=${encodeURIComponent(rec.plannerToken)}`}>tell us how it went</Link>.</p>
       </div>
     </>
   );

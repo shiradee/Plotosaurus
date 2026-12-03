@@ -62,6 +62,7 @@ export default async function MyDates() {
         )}
 
         <DeviceDates exclude={recs.map((r) => r.plannerToken)} heading={email ? "Also on this device" : "On this device"} />
+        <p className="muted small"><Link href="/feedback?r=planner">Send feedback</Link></p>
       </div>
     </main>
   );

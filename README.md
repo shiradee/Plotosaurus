@@ -53,3 +53,7 @@ To test email without sending to a real person, sign in with `delivered@resend.d
 
 - `public/plottie.svg`: Plottie, with the built-in heart removed so each screen adds its own badge.
 - `public/scenes/beach.svg`: San Diego beach at sunset, used behind Plottie on the homepage.
+
+## Feedback
+
+`/feedback` collects test feedback (linked from the homepage footer, the booked screen, the partner's closing screen and My dates). Each response is saved in app storage and, when `FEEDBACK_SHEET_URL` is set, appended to the "Plotosaurus feedback" Google Sheet by the Apps Script in `docs/feedback-apps-script.gs`, which also emails the sheet owner.
