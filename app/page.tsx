@@ -30,6 +30,15 @@ export default function Home() {
           </div>
         </div>
 
+        <section className="stack-sm">
+          <h3>How it works</h3>
+          <ol className="steps">
+            <li>Answer a few questions about the date.</li>
+            <li>Optionally send your date a link for their preferences.</li>
+            <li>Pick one of three plans, then book and add it to your calendar.</li>
+          </ol>
+        </section>
+        <p className="muted small">Free. San Diego County, plus day trips to Orange County and LA.</p>
       </div>
     </main>
   );
