@@ -13,7 +13,7 @@ export const PRICES: Record<string, { in: number; out: number }> = {
   "claude-haiku-5-5": { in: 0.1, out: 0.5 },
 };
 
-export const planModel = () => process.env.PLAN_MODEL?.trim() || "claude-opus-5-5";
+export const planModel = () => process.env.PLAN_MODEL?.trim() || "claude-sonnet-5-5";
 export const dailyLimitUsd = () => Number(process.env.DAILY_SPEND_LIMIT_USD) || 5;
 export const perPersonPerDay = () => Number(process.env.PLANS_PER_PERSON_PER_DAY) || 6;
 

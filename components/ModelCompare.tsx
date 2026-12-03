@@ -3,8 +3,8 @@ import { useState } from "react";
 import type { Round } from "@/lib/types";
 
 const MODELS = [
-  { id: "claude-opus-5-5", label: "Opus 5.5 (current)" },
-  { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
+  { id: "claude-opus-5-5", label: "Opus 5.5" },
+  { id: "claude-sonnet-5-5", label: "Sonnet 5.5 (current)" },
   { id: "claude-haiku-5-5", label: "Haiku 5.5" },
 ];
 const BRIEFS = [
