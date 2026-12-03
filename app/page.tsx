@@ -4,7 +4,7 @@ import { Wordmark } from "@/components/Brand";
 export default function Home() {
   return (
     <main className="shell">
-      <header className="topbar"><Wordmark href={null} /></header>
+      <header className="topbar"><Wordmark href={null} /><Link href="/dates" className="small">My dates</Link></header>
       <div className="stack" style={{ gap: 24 }}>
         <div className="hero mint" aria-hidden="true" style={{ padding: "28px 0 14px" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}

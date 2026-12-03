@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { CreateSchema } from "@/lib/schemas";
 import { newToken, saveDate } from "@/lib/store";
 import type { DateRecord } from "@/lib/types";
+import { addUserDate, currentEmail, origin } from "@/lib/auth";
+import { sendEmail, simpleEmail } from "@/lib/email";
 
 export async function POST(req: Request) {
   const parsed = CreateSchema.safeParse(await req.json().catch(() => null));
@@ -27,6 +29,22 @@ export async function POST(req: Request) {
     partner: { status: setup.wantsInput ? "waiting" : "not_invited" },
     rounds: [],
   };
+  const email = await currentEmail();
+  if (email) rec.ownerEmail = email;
   await saveDate(rec);
+  if (email) {
+    await addUserDate(email, rec);
+    // A copy of the link, so the planner can get back from their inbox.
+    const { text, html } = simpleEmail({
+      heading: `Your date with ${setup.partnerName}`,
+      body: setup.wantsInput
+        ? `We'll email you when ${setup.partnerName} responds. You can also check on it anytime.`
+        : "Your plans are being made now.",
+      button: "Open your date",
+      url: `${await origin()}/p/${rec.plannerToken}`,
+      footer: "You can also find this date under My dates.",
+    });
+    await sendEmail({ to: email, subject: `Your date with ${setup.partnerName}`, text, html }).catch(() => false);
+  }
   return NextResponse.json({ plannerToken: rec.plannerToken });
 }

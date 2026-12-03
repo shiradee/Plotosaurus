@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { PartnerSchema } from "@/lib/schemas";
 import { findByToken, saveDate } from "@/lib/store";
 import { effectiveStatus } from "@/lib/merge";
+import { origin } from "@/lib/auth";
+import { sendEmail, simpleEmail } from "@/lib/email";
 
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -24,5 +26,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
     rec.partner = { status: "trusts", hardLimits: parsed.data.hardLimits, respondedAt: now };
   }
   await saveDate(rec);
+  if (rec.ownerEmail) {
+    const them = rec.setup.partnerName;
+    const { text, html } = simpleEmail({
+      heading: rec.partner.status === "answered" ? `${them} answered` : `${them} trusts you to plan it`,
+      body: rec.partner.status === "answered"
+        ? `${them} added their preferences. Open your date to see plans that fit both of you.`
+        : `${them} chose no input, so plans use your preferences. Open your date to see them.`,
+      button: "See your plans",
+      url: `${await origin()}/p/${rec.plannerToken}`,
+    });
+    await sendEmail({ to: rec.ownerEmail, subject: rec.partner.status === "answered" ? `${them} answered` : `${them} trusts you to plan it`, text, html }).catch(() => false);
+  }
   return NextResponse.json({ ok: true });
 }

@@ -7,6 +7,8 @@ import { FEEDBACK_REASONS, OUTFITS, formatDay } from "@/lib/options";
 import { bookingLink, googleCalendarLink } from "@/lib/links";
 import { PlottieHero, Wordmark } from "./Brand";
 import { PlanCard } from "./PlanCard";
+import SignInForm from "./SignInForm";
+import { rememberDate } from "@/lib/device";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -21,13 +23,16 @@ function useCopy() {
 
 const smsHref = (body: string) => `sms:?&body=${encodeURIComponent(body)}`;
 
-export default function PlannerHub({ rec, status, partnerUrl, icsUrl }: { rec: DateRecord; status: PartnerStatus; partnerUrl: string; icsUrl: string }) {
+export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved }: { rec: DateRecord; status: PartnerStatus; partnerUrl: string; icsUrl: string; saved: boolean }) {
   const router = useRouter();
   const them = rec.setup.partnerName;
   const [action, setAction] = useState("");
   const busy = action === "plans";
   const [error, setError] = useState("");
   const started = useRef(false);
+
+  // Remember this date in the browser so it shows under My dates on this device.
+  useEffect(() => rememberDate(rec.plannerToken, rec.setup.partnerName), [rec.plannerToken, rec.setup.partnerName]);
 
   const post = useCallback(async (path: string, body: unknown = {}) => {
     setAction(path);
@@ -80,12 +85,25 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl }: { rec: D
 
   return (
     <main className="shell">
-      <header className="topbar"><Wordmark /></header>
+      <header className="topbar"><Wordmark /><Link href="/dates" className="small">My dates</Link></header>
       <div className="stack" style={{ gap: 20 }}>
         {body}
         {error && <div className="error" role="alert">{error}</div>}
+        {!saved && <SaveDate token={rec.plannerToken} />}
       </div>
     </main>
+  );
+}
+
+function SaveDate({ token }: { token: string }) {
+  return (
+    <div className="card stack">
+      <div className="stack-sm">
+        <h3>Save this date</h3>
+        <p className="muted small">Right now this page&apos;s link is your only way back. Enter your email to save the date to My dates, where you can open it on any device. We&apos;ll also email you when your date responds. No password needed.</p>
+      </div>
+      <SignInForm claim={[token]} button="Save this date" />
+    </div>
   );
 }
 
@@ -149,10 +167,6 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
         <button className="btn link" onClick={() => copy("link", partnerUrl)}>{copied === "link" ? "Link copied" : "Copy link only"}</button>
       </div>
 
-      <div className="card stack-sm">
-        <h3>Bookmark this page</h3>
-        <p className="muted small">This is your private planner page. Anyone with its address can see your plan, so don&apos;t share it. Accounts are coming soon.</p>
-      </div>
       <button className="btn secondary" onClick={onSkip}>Don&apos;t wait, make plans with my answers</button>
     </>
   );

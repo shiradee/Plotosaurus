@@ -116,4 +116,5 @@ export interface DateRecord {
   partner: PartnerResponse;
   rounds: Round[];
   chosen?: { round: number; index: number; reveal: "full" | "hints"; chosenAt: string };
+  ownerEmail?: string; // set once the planner signs in
 }

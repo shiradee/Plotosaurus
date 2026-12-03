@@ -1,0 +1,33 @@
+// Sends email through Resend when RESEND_API_KEY is set. Otherwise logs it (local dev).
+import "server-only";
+
+export const emailReady = () => !!process.env.RESEND_API_KEY;
+
+export async function sendEmail(msg: { to: string; subject: string; text: string; html: string }): Promise<boolean> {
+  if (!process.env.RESEND_API_KEY) {
+    console.log(`[email not sent: no RESEND_API_KEY] to=${msg.to} subject=${msg.subject}\n${msg.text}`);
+    return false;
+  }
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: process.env.EMAIL_FROM || "Plotosaurus <hello@plotosaur.us>", to: [msg.to], subject: msg.subject, text: msg.text, html: msg.html }),
+  });
+  if (!res.ok) console.error("Resend error", res.status, await res.text().catch(() => ""));
+  return res.ok;
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+/** A plain email with one button. */
+export function simpleEmail(opts: { heading: string; body: string; button: string; url: string; footer?: string }) {
+  const text = `${opts.heading}\n\n${opts.body}\n\n${opts.button}: ${opts.url}\n\n${opts.footer ?? ""}`.trim();
+  const html = `<div style="font-family:Inter,Arial,sans-serif;color:#173f47;max-width:480px;margin:0 auto;padding:24px">
+<p style="font-family:Unbounded,Arial,sans-serif;font-weight:700;font-size:18px;margin:0 0 20px">plotosaurus<span style="color:#1f7a80">.</span></p>
+<h1 style="font-size:20px;margin:0 0 12px">${esc(opts.heading)}</h1>
+<p style="font-size:16px;line-height:1.5;margin:0 0 20px">${esc(opts.body)}</p>
+<p style="margin:0 0 20px"><a href="${esc(opts.url)}" style="display:inline-block;background:#1f7a80;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:99px">${esc(opts.button)}</a></p>
+${opts.footer ? `<p style="font-size:13px;color:#4a6b6f;margin:0">${esc(opts.footer)}</p>` : ""}
+</div>`;
+  return { text, html };
+}

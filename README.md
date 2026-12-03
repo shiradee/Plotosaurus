@@ -37,3 +37,12 @@ Set these environment variables:
 1. Create a new key in the Claude Console (Settings, API keys).
 2. In Vercel, edit `ANTHROPIC_API_KEY` and paste the new key.
 3. Redeploy (env changes only apply to new deployments), test a plan, then delete the old key in the Console.
+
+## Planner sign-in
+
+Planners sign in with a one-time email link (no password). Partners never need an account.
+
+- `RESEND_API_KEY` and `EMAIL_FROM` turn on email. Verify the sender domain in Resend first.
+- Accounts, sign-in links and sessions are stored with the same backend as dates (`kv` table, `kv/` in Blob, or `.data/kv/`).
+- Dates are also remembered in the browser, and get saved to the account when the planner signs in.
+- Emails sent: sign-in link, a copy of the planner link when a signed-in planner creates a date, and a note when the partner responds.

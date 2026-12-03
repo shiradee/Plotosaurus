@@ -61,7 +61,7 @@ p { margin: 0; }
 
 label.field { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
 .hint { font-weight: 400; font-size: 13px; color: var(--muted); }
-input[type=text], input[type=number], input[type=tel], textarea, select {
+input[type=text], input[type=number], input[type=tel], input[type=email], textarea, select {
   font: inherit; color: var(--ink); background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; width: 100%; min-height: 48px;
 }
 textarea { min-height: 88px; resize: vertical; }
