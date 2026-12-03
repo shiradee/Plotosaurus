@@ -1,6 +1,6 @@
 // Storage, in order of preference:
 // 1. Neon Postgres when DATABASE_URL is set.
-// 2. Private Vercel Blob when BLOB_READ_WRITE_TOKEN is set (one JSON file per date, plus a partner-token index).
+// 2. Private Vercel Blob when BLOB_READ_WRITE_TOKEN or BLOB_STORE_ID (OIDC) is set (one JSON file per date, plus a partner-token index).
 // 3. JSON files in .data/ (local dev only).
 import "server-only";
 import { randomBytes } from "node:crypto";
@@ -11,7 +11,7 @@ import type { DateRecord } from "./types";
 export const newToken = (bytes = 16) => randomBytes(bytes).toString("base64url");
 
 const useDb = !!process.env.DATABASE_URL;
-const useBlob = !useDb && !!process.env.BLOB_READ_WRITE_TOKEN;
+const useBlob = !useDb && !!(process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID);
 
 async function blobPut(pathname: string, body: string) {
   const { put } = await import("@vercel/blob");
