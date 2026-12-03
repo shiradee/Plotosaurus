@@ -6,7 +6,7 @@ import type { Familiarity, Outfit, PartnerStatus, Payer, PersonAnswers, Plan } f
 import { OUTFITS, formatDay } from "@/lib/options";
 import { googleCalendarLink } from "@/lib/links";
 import { PlottieHero, Wordmark } from "./Brand";
-import { Availability, MoneyInput, PreferencesFields, Progress, RestrictionsFields, emptyAnswers } from "./Fields";
+import { BUDGET_PRESETS, Availability, MoneyInput, PreferencesFields, Progress, RestrictionsFields, emptyAnswers } from "./Fields";
 import { PlanCard } from "./PlanCard";
 
 export interface PartnerView {
@@ -160,7 +160,7 @@ export default function PartnerFlow({ view }: { view: PartnerView }) {
         <>
           <h1>Budget</h1>
           <p className="lede">{view.payer === "them" ? `You're treating. ${p} won't see this amount.` : `You're splitting. Plans stay within the lower of your two budgets. ${p} won't see your amount.`}</p>
-          <MoneyInput label="Budget for the date, for two" hint="Include food, tickets and activities." value={answers.budget} onChange={(budget) => setA({ budget })} />
+          <MoneyInput label="Budget for the date, for two" hint="Include food, tickets and activities." value={answers.budget} onChange={(budget) => setA({ budget })} presets={BUDGET_PRESETS} />
         </>
       )}
       {error && <div className="error" role="alert">{error}</div>}

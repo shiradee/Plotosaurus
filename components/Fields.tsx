@@ -146,16 +146,28 @@ export function PartyFavors({ alcohol, cannabis, onChange }: { alcohol: YesNo; c
   );
 }
 
-export function MoneyInput({ label, hint, value, onChange }: { label: string; hint?: string; value: number | undefined; onChange: (v: number | undefined) => void }) {
+export const BUDGET_PRESETS = [50, 100, 200, 500, 1000];
+export const SPLURGE_PRESETS = [1500, 2500, 5000];
+
+export function MoneyInput({ label, hint, value, onChange, presets }: { label: string; hint?: string; value: number | undefined; onChange: (v: number | undefined) => void; presets?: number[] }) {
   return (
-    <label className="field">
-      {label}
-      {hint && <span className="hint">{hint}</span>}
-      <span className="money">
-        <span>$</span>
-        <input type="number" inputMode="numeric" min={0} step={10} value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? undefined : Math.max(0, Number(e.target.value)))} />
-      </span>
-    </label>
+    <div className="stack-sm">
+      <label className="field">
+        {label}
+        {hint && <span className="hint">{hint}</span>}
+        <span className="money">
+          <span>$</span>
+          <input type="number" inputMode="numeric" min={0} step={10} value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? undefined : Math.max(0, Number(e.target.value)))} />
+        </span>
+      </label>
+      {presets && (
+        <div className="chips" role="group" aria-label={`${label}: quick picks`}>
+          {presets.map((n) => (
+            <button key={n} type="button" className="chip" aria-pressed={value === n} onClick={() => onChange(n)}>${n.toLocaleString("en-US")}</button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

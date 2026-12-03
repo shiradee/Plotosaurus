@@ -16,7 +16,7 @@ export const AnswersSchema = z.object({
   food: shortList,
   notes: z.string().max(500),
   availability: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.enum(["daytime", "evening"]) })).max(14),
-  budget: z.number().min(0).max(100000).optional(),
+  budget: z.number().min(0).max(1000000).optional(),
 });
 
 export const SetupSchema = z.object({
@@ -32,7 +32,8 @@ export const SetupSchema = z.object({
   sitter: z.boolean(),
   sitterNote: z.string().max(200),
   overBudget: z.boolean(),
-  overBudgetMax: z.number().min(0).max(100000).optional(),
+  overBudgetMax: z.number().min(0).max(1000000).optional(),
+  overBudgetNoLimit: z.boolean().optional(),
   showPriceToPartner: z.boolean(),
   message: z.string().max(500),
   deadlineHours: z.union([z.literal(4), z.literal(24), z.literal(48)]),

@@ -18,6 +18,7 @@ export interface Combined {
   slotsNote: string;
   budget: number | null;
   overBudgetMax: number | null;
+  overBudgetNoLimit: boolean;
 }
 
 const uniq = (a: string[]) => [...new Set(a.map((s) => s.trim()).filter(Boolean))];
@@ -78,6 +79,7 @@ export function combine(rec: DateRecord): Combined {
     slots,
     slotsNote,
     budget,
-    overBudgetMax: rec.setup.overBudget && (payer === "me" || payer === "undecided") ? rec.setup.overBudgetMax ?? null : null,
+    overBudgetMax: rec.setup.overBudget && (payer === "me" || payer === "undecided") && !rec.setup.overBudgetNoLimit ? rec.setup.overBudgetMax ?? null : null,
+    overBudgetNoLimit: rec.setup.overBudget && (payer === "me" || payer === "undecided") && !!rec.setup.overBudgetNoLimit,
   };
 }

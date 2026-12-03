@@ -52,6 +52,7 @@ export interface PlannerSetup {
   sitterNote: string;
   overBudget: boolean;
   overBudgetMax?: number;
+  overBudgetNoLimit?: boolean; // splurge plan with no upper limit
   showPriceToPartner: boolean;
   message: string;
   deadlineHours: number; // 4, 24 or 48

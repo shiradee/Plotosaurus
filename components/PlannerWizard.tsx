@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { PersonAnswers, PlannerSetup } from "@/lib/types";
 import { DEADLINES, DISTANCES, FAMILIARITY, PAYERS, REGIONS, SETTINGS } from "@/lib/options";
 import { Wordmark } from "./Brand";
-import { Availability, ChoiceList, MoneyInput, PreferencesFields, Progress, RestrictionsFields, emptyAnswers } from "./Fields";
+import { BUDGET_PRESETS, SPLURGE_PRESETS, Availability, ChoiceList, MoneyInput, PreferencesFields, Progress, RestrictionsFields, emptyAnswers } from "./Fields";
 
 type StepId = "names" | "familiarity" | "input" | "payment" | "where" | "prefs" | "restrictions" | "budget" | "send";
 
@@ -60,7 +60,7 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
     }
     if (step === "budget") {
       if (setup.payer === "them" ? budgetGuess === undefined : answers.budget === undefined) return "Enter a budget.";
-      if (setup.overBudget && (setup.overBudgetMax ?? 0) <= (answers.budget ?? 0)) return "The over-budget maximum should be higher than the budget.";
+      if (setup.overBudget && !setup.overBudgetNoLimit && (setup.overBudgetMax ?? 0) <= (answers.budget ?? 0)) return "The over-budget maximum should be higher than the budget.";
     }
     return "";
   }
@@ -218,9 +218,9 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
           <>
             <h1>Budget</h1>
             {setup.payer === "them" ? (
-              <MoneyInput label={`Best guess of ${them}'s budget for two`} hint={setup.wantsInput ? "Used only if they choose no input or miss the deadline." : undefined} value={budgetGuess} onChange={setBudgetGuess} />
+              <MoneyInput label={`Best guess of ${them}'s budget for two`} hint={setup.wantsInput ? "Used only if they choose no input or miss the deadline." : undefined} value={budgetGuess} onChange={setBudgetGuess} presets={BUDGET_PRESETS} />
             ) : (
-              <MoneyInput label={setup.payer === "both" ? "Your budget for the date, for two" : "Budget for the date, for two"} hint="Include food, tickets and activities." value={answers.budget} onChange={(budget) => setA({ budget })} />
+              <MoneyInput label={setup.payer === "both" ? "Your budget for the date, for two" : "Budget for the date, for two"} hint="Include food, tickets and activities." value={answers.budget} onChange={(budget) => setA({ budget })} presets={BUDGET_PRESETS} />
             )}
             {payingSelf && setup.payer !== "both" && (
               <>
@@ -228,7 +228,15 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
                   <input type="checkbox" checked={setup.overBudget} onChange={(e) => set({ overBudget: e.target.checked })} />
                   <span>Include one over-budget option<br /><span className="hint">One of the three plans can spend more on a standout, like great seats or a hard-to-get table.</span></span>
                 </label>
-                {setup.overBudget && <MoneyInput label="Over-budget maximum" value={setup.overBudgetMax} onChange={(overBudgetMax) => set({ overBudgetMax })} />}
+                {setup.overBudget && (
+                  <div className="stack-sm">
+                    {!setup.overBudgetNoLimit && <MoneyInput label="Over-budget maximum" value={setup.overBudgetMax} onChange={(overBudgetMax) => set({ overBudgetMax })} presets={SPLURGE_PRESETS} />}
+                    <label className="toggle check" style={{ justifyContent: "flex-start" }}>
+                      <input type="checkbox" checked={!!setup.overBudgetNoLimit} onChange={(e) => set({ overBudgetNoLimit: e.target.checked })} />
+                      <span>No limit<br /><span className="hint">See what money-is-no-object looks like: private charters, chef&apos;s tables, suites.</span></span>
+                    </label>
+                  </div>
+                )}
               </>
             )}
             {setup.wantsInput && (

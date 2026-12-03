@@ -47,6 +47,8 @@ Rules:
 - Scales run 1 to 5. Never go past the given level for activity, adventure, noise and date style.
 - Venue style must fit the budget. Fancy places only when the budget allows.
 - Stay within the budget for two. If an over-budget maximum is given, exactly one plan may go over (up to that maximum) and must set isOverBudget with a reason. The other plans stay in budget.
+- If the over-budget option has no limit, exactly one plan should be a true once-in-a-lifetime splurge: private charters, helicopter or yacht time, private chefs, chef's counters, suites, or exclusive experiences. Use only real, bookable services in the area, give an honest cost estimate, and set isOverBudget with what the money buys. The other two plans stay in budget.
+- Large budgets ($1,000 or more) should feel noticeably special: premium seats, tasting menus, private guides, spa time, or a luxury hotel stay.
 - Make the three plans clearly different from each other (for example: one active, one food-focused, one unusual or stay-in).
 - Relationship stage sets the shape: early dates favor public, talking-friendly places and an easy end time. Couples who know each other well get more novelty.
 - Play level: Off means empty playPrompt. A little = one light prompt per stop. Playful = a prompt per stop plus one small game. All in = a theme or challenge across the whole date.
@@ -68,7 +70,7 @@ function describe(rec: DateRecord, c: Combined): string {
 - Setting: ${settingText}
 - Starting ZIP code: ${s.zip || "San Diego"}; maximum distance: ${s.distance ? `${s.distance} miles` : "any"}
 - Area preferences: ${regions}
-- Budget for two: ${c.budget ? `$${c.budget}` : "not given, keep it moderate"}${c.overBudgetMax ? `; over-budget option allowed up to $${c.overBudgetMax}` : ""}
+- Budget for two: ${c.budget ? `$${c.budget}` : "not given, keep it moderate"}${c.overBudgetNoLimit ? "; one over-budget splurge plan allowed with no upper limit" : c.overBudgetMax ? `; over-budget option allowed up to $${c.overBudgetMax}` : ""}
 - Outfit: ${outfit}
 - Play level: ${play}
 - Alcohol: ${c.alcohol === "none" ? "No alcohol anywhere in the plan" : "Fine"}
