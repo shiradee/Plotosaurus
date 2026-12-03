@@ -1,16 +1,18 @@
 // Sends email through Resend when RESEND_API_KEY is set. Otherwise logs it (local dev).
 import "server-only";
 
-export const emailReady = () => !!process.env.RESEND_API_KEY;
+// Tolerate stray spaces or quotes from pasting the key into the dashboard.
+const resendKey = () => (process.env.RESEND_API_KEY ?? "").trim().replace(/^["']|["']$/g, "");
+export const emailReady = () => !!resendKey();
 
 export async function sendEmail(msg: { to: string; subject: string; text: string; html: string }): Promise<boolean> {
-  if (!process.env.RESEND_API_KEY) {
+  if (!resendKey()) {
     console.log(`[email not sent: no RESEND_API_KEY] to=${msg.to} subject=${msg.subject}\n${msg.text}`);
     return false;
   }
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${resendKey()}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: process.env.EMAIL_FROM || "Plotosaurus <hello@plotosaur.us>", to: [msg.to], subject: msg.subject, text: msg.text, html: msg.html }),
   });
   if (!res.ok) console.error("Resend error", res.status, await res.text().catch(() => ""));
