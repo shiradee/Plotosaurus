@@ -48,3 +48,8 @@ Planners sign in with a one-time email link (no password). Partners never need a
 - Emails sent: sign-in link, a copy of the planner link when a signed-in planner creates a date, and a note when the partner responds.
 
 To test email without sending to a real person, sign in with `delivered@resend.dev` (Resend's test inbox).
+
+## Brand art
+
+- `public/plottie.svg`: Plottie, with the built-in heart removed so each screen adds its own badge.
+- `public/scenes/beach.svg`: San Diego beach at sunset, used behind Plottie on the homepage.
