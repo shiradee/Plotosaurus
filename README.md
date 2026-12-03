@@ -31,3 +31,9 @@ Set these environment variables:
 - `app/i/[token]`: the partner's link. It never shows the planner's budget or answers.
 - `lib/merge.ts`: combines both people's answers (the more cautious setting wins, any "No" to alcohol makes the plan alcohol-free, budgets follow the payer).
 - `lib/generate.ts`: the Claude call, with structured output.
+
+## Rotating the Anthropic API key
+
+1. Create a new key in the Claude Console (Settings, API keys).
+2. In Vercel, edit `ANTHROPIC_API_KEY` and paste the new key.
+3. Redeploy (env changes only apply to new deployments), test a plan, then delete the old key in the Console.
