@@ -1,0 +1,52 @@
+import type { Plan } from "@/lib/types";
+import { bookingLink, mapsLink } from "@/lib/links";
+import { formatDay } from "@/lib/options";
+
+export function PlanCard({ plan, showCost = true, showBooking = true, children }: { plan: Plan; showCost?: boolean; showBooking?: boolean; children?: React.ReactNode }) {
+  const meta = [formatDay(plan.date), `${plan.startTime}–${plan.endTime}`, showCost && plan.totalEstimate, `${plan.stops.length} stops`].filter(Boolean).join(" · ");
+  return (
+    <article className={`plan${plan.isOverBudget ? " over" : ""}`}>
+      {plan.isOverBudget && <div className="eyebrow" style={{ color: "#B34A1F" }}>Over-budget option</div>}
+      <div className="stack-sm" style={{ gap: 4 }}>
+        <h3>{plan.title}</h3>
+        <p className="meta">{meta}</p>
+        <p style={{ fontSize: 15 }}>{plan.summary}</p>
+        {plan.isOverBudget && plan.overBudgetReason && <p className="small" style={{ color: "#8a3a16" }}>{plan.overBudgetReason}</p>}
+      </div>
+      <div className="route">
+        {plan.stops.map((s, i) => {
+          const maps = mapsLink(s);
+          const book = showBooking ? bookingLink(s, plan.date) : null;
+          return (
+            <div className="stop" key={i}>
+              <div className="stop-head">
+                <span className="stop-time">{s.time}</span>
+                <span>
+                  <span className="stop-name">{s.name}</span>
+                  <span className="stop-area"> · {s.area}{showCost && s.costEstimate ? ` · ${s.costEstimate}` : ""}</span>
+                </span>
+              </div>
+              <p className="small" style={{ color: "var(--ink-2)" }}>{s.description}</p>
+              {s.playPrompt && <p className="small"><span className="tag">Game</span>{s.playPrompt}</p>}
+              {showBooking && s.bookingTip && <div className="tip"><b>Booking tip:</b> {s.bookingTip}</div>}
+              {(maps || book) && (
+                <div className="links">
+                  {maps && <a href={maps} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}
+                  {book && <a href={book.href} target="_blank" rel="noopener noreferrer">{book.label}</a>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {plan.connectionPrompts.length > 0 && (
+        <div className="stack-sm" style={{ gap: 6 }}>
+          {plan.connectionPrompts.map((q, i) => <p key={i} className="small"><span className="tag conv">Conversation</span>{q}</p>)}
+        </div>
+      )}
+      {plan.shoppingList.length > 0 && <p className="small"><b>Shopping list:</b> {plan.shoppingList.join(", ")}</p>}
+      {plan.travelNote && <p className="small muted">{plan.travelNote}</p>}
+      {children}
+    </article>
+  );
+}

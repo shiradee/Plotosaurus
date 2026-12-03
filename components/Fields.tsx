@@ -1,0 +1,208 @@
+"use client";
+// Form building blocks shared by the planner and partner flows.
+import { useState } from "react";
+import type { PersonAnswers, Scales, Slot, YesNo } from "@/lib/types";
+import { ACCESS_CHOICES, AVOID_CHOICES, FOOD_CHOICES, OUTFITS, PLAY_LEVELS, SCALES, TIMES, nextSevenDays, slotKey } from "@/lib/options";
+
+export function ChoiceList<T extends string | number | boolean>({
+  legend, value, onChange, options,
+}: {
+  legend?: string;
+  value: T | undefined;
+  onChange: (v: T) => void;
+  options: { value: T; label: string; hint?: string; disabled?: boolean }[];
+}) {
+  return (
+    <fieldset>
+      {legend && <legend>{legend}</legend>}
+      <div className="choices" role="radiogroup">
+        {options.map((o) => (
+          <button key={String(o.value)} type="button" role="radio" className="choice" aria-checked={value === o.value} disabled={o.disabled} onClick={() => onChange(o.value)}>
+            <span style={{ color: "inherit" }}>
+              <b>{o.label}</b>
+              {o.hint && <span>{o.hint}</span>}
+            </span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function Chips({ legend, hint, options, value, onChange, addOwn = true }: {
+  legend: string; hint?: string; options: string[]; value: string[]; onChange: (v: string[]) => void; addOwn?: boolean;
+}) {
+  const [draft, setDraft] = useState("");
+  const all = [...options, ...value.filter((v) => !options.includes(v))];
+  const toggle = (o: string) => onChange(value.includes(o) ? value.filter((v) => v !== o) : [...value, o]);
+  const add = () => {
+    const t = draft.trim();
+    if (t && !value.includes(t)) onChange([...value, t]);
+    setDraft("");
+  };
+  return (
+    <fieldset>
+      <legend>{legend}{hint && <span className="hint"> {hint}</span>}</legend>
+      <div className="chips">
+        {all.map((o) => (
+          <button key={o} type="button" className="chip" aria-pressed={value.includes(o)} onClick={() => toggle(o)}>{o}</button>
+        ))}
+      </div>
+      {addOwn && (
+        <div className="add-own">
+          <input type="text" value={draft} placeholder="Add your own" aria-label={`Add your own: ${legend}`} maxLength={60}
+            onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
+          <button type="button" className="btn secondary small" onClick={add} disabled={!draft.trim()}>Add</button>
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+export function ScaleInputs({ value, onChange }: { value: Scales; onChange: (v: Scales) => void }) {
+  return (
+    <div className="stack">
+      {SCALES.map((s) => (
+        <div className="scale" key={s.key} role="group" aria-label={s.label}>
+          <div className="scale-head"><span>{s.label}</span></div>
+          <div className="scale-stops">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} type="button" aria-pressed={value[s.key] === n} aria-label={`${s.label} ${n} of 5`} onClick={() => onChange({ ...value, [s.key]: n })}>{n}</button>
+            ))}
+          </div>
+          <div className="scale-ends"><span>{s.left}</span><span>{s.right}</span></div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Availability({ value, onChange, legend = "When are you free?" }: { value: Slot[]; onChange: (v: Slot[]) => void; legend?: string }) {
+  const days = nextSevenDays();
+  const has = (s: Slot) => value.some((v) => slotKey(v) === slotKey(s));
+  const toggle = (s: Slot) => onChange(has(s) ? value.filter((v) => slotKey(v) !== slotKey(s)) : [...value, s]);
+  return (
+    <fieldset>
+      <legend>{legend}<span className="hint"> Pick every time that works in the next 7 days.</span></legend>
+      <div className="avail">
+        {days.map((d) => (
+          <div key={d.date} style={{ display: "contents" }}>
+            <span className="day">{d.label}</span>
+            {TIMES.map((t) => {
+              const s = { date: d.date, time: t.value };
+              return (
+                <button key={t.value} type="button" className="chip" aria-pressed={has(s)} aria-label={`${d.label}, ${t.label}`} onClick={() => toggle(s)}>{t.label}</button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function PlayLevel({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <ChoiceList legend="Games and prompts" value={value} onChange={onChange}
+      options={PLAY_LEVELS.map((p) => ({ value: p.value, label: p.label, hint: p.hint }))} />
+  );
+}
+
+export function OutfitChoice({ value, onChange }: { value: PersonAnswers["outfit"]; onChange: (v: PersonAnswers["outfit"]) => void }) {
+  return (
+    <fieldset>
+      <legend>Dress code</legend>
+      <div className="chips">
+        {OUTFITS.map((o) => (
+          <button key={o.value} type="button" className="chip" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function PartyFavors({ alcohol, cannabis, onChange }: { alcohol: YesNo; cannabis: YesNo; onChange: (a: YesNo, c: YesNo) => void }) {
+  const noPref = alcohol === "any" && cannabis === "any";
+  const row = (label: string, v: YesNo, set: (x: YesNo) => void) => (
+    <div className="toggle" style={{ padding: "4px 0" }}>
+      <span>{label}</span>
+      <div className="chips">
+        {(["yes", "no"] as const).map((x) => (
+          <button key={x} type="button" className="chip" aria-pressed={v === x} onClick={() => set(v === x ? "any" : x)}>{x === "yes" ? "Yes" : "No"}</button>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <fieldset>
+      <legend>Party favors <span className="hint">If anyone says No to alcohol, the whole plan is alcohol-free. Cannabis is only included if everyone says Yes.</span></legend>
+      {row("Alcohol", alcohol, (a) => onChange(a, cannabis))}
+      {row("Cannabis (21+)", cannabis, (c) => onChange(alcohol, c))}
+      <label className="check">
+        <input type="checkbox" checked={noPref} onChange={() => onChange("any", "any")} />
+        No preference
+      </label>
+    </fieldset>
+  );
+}
+
+export function MoneyInput({ label, hint, value, onChange }: { label: string; hint?: string; value: number | undefined; onChange: (v: number | undefined) => void }) {
+  return (
+    <label className="field">
+      {label}
+      {hint && <span className="hint">{hint}</span>}
+      <span className="money">
+        <span>$</span>
+        <input type="number" inputMode="numeric" min={0} step={10} value={value ?? ""} onChange={(e) => onChange(e.target.value === "" ? undefined : Math.max(0, Number(e.target.value)))} />
+      </span>
+    </label>
+  );
+}
+
+export function Progress({ step, total }: { step: number; total: number }) {
+  return (
+    <div className="progress" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={step} aria-label={`Step ${step} of ${total}`}>
+      <i style={{ width: `${(step / total) * 100}%` }} />
+    </div>
+  );
+}
+
+export function emptyAnswers(): PersonAnswers {
+  return {
+    scales: { energy: 3, risk: 3, noise: 3, venue: 3, flavor: 3 },
+    outfit: "as_you_are",
+    playLevel: 1,
+    alcohol: "any",
+    cannabis: "any",
+    avoid: [],
+    access: [],
+    food: [],
+    notes: "",
+    availability: [],
+  };
+}
+
+export function PreferencesFields({ a, set }: { a: PersonAnswers; set: (p: Partial<PersonAnswers>) => void }) {
+  return (
+    <div className="stack" style={{ gap: 24 }}>
+      <ScaleInputs value={a.scales} onChange={(scales) => set({ scales })} />
+      <OutfitChoice value={a.outfit} onChange={(outfit) => set({ outfit })} />
+      <PlayLevel value={a.playLevel} onChange={(playLevel) => set({ playLevel })} />
+    </div>
+  );
+}
+
+export function RestrictionsFields({ a, set }: { a: PersonAnswers; set: (p: Partial<PersonAnswers>) => void }) {
+  return (
+    <div className="stack" style={{ gap: 24 }}>
+      <Chips legend="Things to avoid" options={AVOID_CHOICES} value={a.avoid} onChange={(avoid) => set({ avoid })} />
+      <Chips legend="Accessibility needs" hint="Always followed." options={ACCESS_CHOICES} value={a.access} onChange={(access) => set({ access })} />
+      <Chips legend="Food preferences and allergies" options={FOOD_CHOICES} value={a.food} onChange={(food) => set({ food })} />
+      <PartyFavors alcohol={a.alcohol} cannabis={a.cannabis} onChange={(alcohol, cannabis) => set({ alcohol, cannabis })} />
+      <label className="field">
+        Anything else? <span className="hint">Optional. For example, a place you love or one you never want to go back to.</span>
+        <textarea value={a.notes} maxLength={500} onChange={(e) => set({ notes: e.target.value })} />
+      </label>
+    </div>
+  );
+}

@@ -1,0 +1,43 @@
+import { notFound } from "next/navigation";
+import { findByToken } from "@/lib/store";
+import { effectiveStatus } from "@/lib/merge";
+import PartnerFlow, { type PartnerView } from "@/components/PartnerFlow";
+
+export const dynamic = "force-dynamic";
+export const metadata = { title: "You're invited · Plotosaurus", robots: { index: false } };
+
+export default async function InvitePage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const rec = await findByToken(token, "partner");
+  if (!rec) notFound();
+
+  // Only what the partner is allowed to see. Never the planner's budget or answers.
+  const chosenPlan = rec.chosen ? rec.rounds[rec.chosen.round].plans[rec.chosen.index] : null;
+  const view: PartnerView = {
+    token,
+    plannerName: rec.setup.plannerName,
+    partnerName: rec.setup.partnerName,
+    message: rec.setup.message,
+    deadline: rec.deadline ?? null,
+    status: effectiveStatus(rec),
+    asksBudget: rec.setup.payer === "them" || rec.setup.payer === "both",
+    payer: rec.setup.payer,
+    familiarity: rec.setup.familiarity,
+    chosen: chosenPlan
+      ? rec.chosen!.reveal === "full"
+        ? {
+            reveal: "full",
+            plan: {
+              ...chosenPlan,
+              totalEstimate: rec.setup.showPriceToPartner ? "$".repeat(chosenPlan.costLevel) : "",
+              isOverBudget: false,
+              overBudgetReason: "",
+              stops: chosenPlan.stops.map((s) => ({ ...s, costEstimate: "" })),
+            },
+          }
+        : { reveal: "hints", date: chosenPlan.date, startTime: chosenPlan.startTime, endTime: chosenPlan.endTime, outfit: rec.planner.outfit, setting: chosenPlan.stops.every((s) => s.kind === "home") ? "home" : "out" }
+      : null,
+    icsUrl: `/api/dates/${token}/ics`,
+  };
+  return <PartnerFlow view={view} />;
+}

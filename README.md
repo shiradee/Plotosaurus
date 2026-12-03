@@ -1,0 +1,31 @@
+# Plotosaurus
+
+A free date-planning web app for San Diego County. One person plans; their date can add preferences from a link with a response deadline, or choose "I trust the planner". Claude turns the answers into three plans with real places, booking links and calendar invites.
+
+v1 slice: Romance mode, single-day plans. Friends & family mode, accounts, notifications and live venue data come next.
+
+## Run locally
+
+```
+npm install
+cp .env.example .env.local   # add ANTHROPIC_API_KEY for real plans
+npm run dev
+```
+
+Without `ANTHROPIC_API_KEY`, the app shows sample plans so the whole flow can be clicked through. Without `DATABASE_URL`, data is stored in `.data/` on disk.
+
+## Deploy (Vercel)
+
+Set these environment variables:
+
+- `ANTHROPIC_API_KEY`: Claude is called only from the server.
+- `DATABASE_URL`: a Neon Postgres database (Vercel Marketplace). The table is created on first use.
+- `PLANNER_INVITE_CODE` (optional): planners must enter this code to start, which keeps a friends test private and protects the API budget.
+
+## How it works
+
+- `app/plan/new`: the planner stepper.
+- `app/p/[token]`: the planner's private page (waiting, plan options, confirmed).
+- `app/i/[token]`: the partner's link. It never shows the planner's budget or answers.
+- `lib/merge.ts`: combines both people's answers (the more cautious setting wins, any "No" to alcohol makes the plan alcohol-free, budgets follow the payer).
+- `lib/generate.ts`: the Claude call, with structured output.

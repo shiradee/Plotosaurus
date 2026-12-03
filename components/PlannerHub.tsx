@@ -1,0 +1,314 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { DateRecord, PartnerStatus } from "@/lib/types";
+import { FEEDBACK_REASONS, OUTFITS, formatDay } from "@/lib/options";
+import { bookingLink, googleCalendarLink } from "@/lib/links";
+import { PlottieHero, Wordmark } from "./Brand";
+import { PlanCard } from "./PlanCard";
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+function useCopy() {
+  const [copied, setCopied] = useState("");
+  const copy = async (key: string, text: string) => {
+    try { await navigator.clipboard.writeText(text); setCopied(key); setTimeout(() => setCopied(""), 2000); } catch { /* clipboard blocked */ }
+  };
+  return { copied, copy };
+}
+
+const smsHref = (body: string) => `sms:?&body=${encodeURIComponent(body)}`;
+
+export default function PlannerHub({ rec, status, partnerUrl, icsUrl }: { rec: DateRecord; status: PartnerStatus; partnerUrl: string; icsUrl: string }) {
+  const router = useRouter();
+  const them = rec.setup.partnerName;
+  const [action, setAction] = useState("");
+  const busy = action === "plans";
+  const [error, setError] = useState("");
+  const started = useRef(false);
+
+  const post = useCallback(async (path: string, body: unknown = {}) => {
+    setAction(path);
+    setError("");
+    try {
+      const res = await fetch(`/api/dates/${rec.plannerToken}/${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
+      router.refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAction("");
+    }
+  }, [rec.plannerToken, router]);
+
+  // While waiting on the partner, check for their answer every 15 seconds.
+  useEffect(() => {
+    if (status !== "waiting" || rec.rounds.length) return;
+    const t = setInterval(() => router.refresh(), 15000);
+    return () => clearInterval(t);
+  }, [status, rec.rounds.length, router]);
+
+  // Make the first options automatically once there's nothing to wait for.
+  const ready = status === "answered" || status === "trusts" || status === "not_invited";
+  useEffect(() => {
+    if (ready && !rec.rounds.length && !started.current) {
+      started.current = true;
+      post("plans");
+    }
+  }, [ready, rec.rounds.length, post]);
+
+  let body: React.ReactNode;
+  if (rec.chosen) body = <Confirmed rec={rec} partnerUrl={partnerUrl} icsUrl={icsUrl} />;
+  else if (rec.rounds.length) body = <>{status !== "expired" && <Outcome rec={rec} status={status} />}<Options rec={rec} busy={busy} saving={action === "choose"} onMore={(reasons, text) => post("plans", { reasons, text })} onChoose={(round, index, reveal) => post("choose", { round, index, reveal })} /></>;
+  else if (status === "waiting") body = <Waiting rec={rec} partnerUrl={partnerUrl} busy={busy} onSkip={() => post("plans")} />;
+  else body = (
+    <div className="stack">
+      <Outcome rec={rec} status={status} />
+      {status === "expired" && !action && (
+        <div className="row">
+          <button className="btn secondary" onClick={() => post("extend")}>Extend 24 hours</button>
+          <button className="btn" onClick={() => post("plans")}>Make plans now</button>
+        </div>
+      )}
+      {busy && <Making />}
+      {!busy && error && ready && <button className="btn" onClick={() => post("plans")}>Try again</button>}
+    </div>
+  );
+
+  return (
+    <main className="shell">
+      <header className="topbar"><Wordmark /></header>
+      <div className="stack" style={{ gap: 20 }}>
+        {body}
+        {error && <div className="error" role="alert">{error}</div>}
+      </div>
+    </main>
+  );
+}
+
+function Making() {
+  return (
+    <div className="card loading-card" role="status">
+      <span className="spinner dark" />
+      <p><b>Making three plans</b></p>
+      <p className="muted">This usually takes under a minute.</p>
+    </div>
+  );
+}
+
+function Outcome({ rec, status }: { rec: DateRecord; status: PartnerStatus }) {
+  const them = rec.setup.partnerName;
+  if (status === "answered") return <div className="card lime"><b>{them} answered.</b> <span className="muted">Plans use both sets of answers. The more cautious setting wins on each scale.</span></div>;
+  if (status === "trusts") return (
+    <div className="card lime stack-sm">
+      <p><b>{them} chose no input.</b> They checked &ldquo;I understand that since I gave no input, I can&apos;t complain about the plan.&rdquo;</p>
+      {rec.partner.hardLimits && <p className="small">Their hard limits, always followed: <b>{rec.partner.hardLimits}</b></p>}
+    </div>
+  );
+  if (status === "expired") return (
+    <div className="card stack-sm">
+      <h2>{them} didn&apos;t respond in time</h2>
+      <p className="muted">The deadline passed at {when(rec.deadline!)}. You can give them 24 more hours, or make plans with your answers now.</p>
+    </div>
+  );
+  return null;
+}
+
+function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUrl: string; busy: boolean; onSkip: () => void }) {
+  const them = rec.setup.partnerName;
+  const { copied, copy } = useCopy();
+  const text = `${rec.setup.message ? rec.setup.message + "\n\n" : ""}Add your preferences for our date here (about 2 minutes, no account needed): ${partnerUrl}`;
+  const share = async () => {
+    if (navigator.share) { try { await navigator.share({ text }); } catch { /* cancelled */ } }
+    else copy("text", text);
+  };
+  if (busy) return <Making />;
+  return (
+    <>
+      <PlottieHero tone="lime" badge="star" />
+      <h1>Waiting for {them}&apos;s answers</h1>
+      <div className="card">
+        <dl className="kv">
+          <dt>Link created</dt><dd>{when(rec.createdAt)}</dd>
+          <dt>Deadline</dt><dd>{when(rec.deadline!)}</dd>
+          <dt>Status</dt><dd>Not answered yet</dd>
+        </dl>
+      </div>
+      <p className="muted">If {them} doesn&apos;t respond by the deadline, plans will use your preferences. This page updates on its own.</p>
+
+      <div className="stack-sm">
+        <h3>Send {them} the link</h3>
+        <div className="sms">{text}</div>
+        <div className="row">
+          <a className="btn" href={smsHref(text)}>Text {them}</a>
+          <button className="btn secondary" onClick={share}>{copied === "text" ? "Copied" : "Share or copy"}</button>
+        </div>
+        <button className="btn link" onClick={() => copy("link", partnerUrl)}>{copied === "link" ? "Link copied" : "Copy link only"}</button>
+      </div>
+
+      <div className="card stack-sm">
+        <h3>Bookmark this page</h3>
+        <p className="muted small">This is your private planner page. Anyone with its address can see your plan, so don&apos;t share it. Accounts are coming soon.</p>
+      </div>
+      <button className="btn secondary" onClick={onSkip}>Don&apos;t wait, make plans with my answers</button>
+    </>
+  );
+}
+
+function Options({ rec, busy, saving, onMore, onChoose }: {
+  rec: DateRecord; busy: boolean; saving: boolean;
+  onMore: (reasons: string[], text: string) => void;
+  onChoose: (round: number, index: number, reveal: "full" | "hints") => void;
+}) {
+  const roundIdx = rec.rounds.length - 1;
+  const round = rec.rounds[roundIdx];
+  const [picking, setPicking] = useState<number | null>(null);
+  const [reasons, setReasons] = useState<string[]>([]);
+  const [text, setText] = useState("");
+  const [confirmMore, setConfirmMore] = useState(false);
+  const them = rec.setup.partnerName;
+  const wantsInput = rec.setup.wantsInput;
+
+  if (busy) return <Making />;
+
+  const more = () => {
+    if (rec.rounds.length >= 3 && !confirmMore) { setConfirmMore(true); return; }
+    setConfirmMore(false);
+    onMore(reasons, text);
+    setReasons([]);
+    setText("");
+    window.scrollTo({ top: 0 });
+  };
+
+  return (
+    <>
+      <div className="stack-sm">
+        <h1>Plan options</h1>
+        <p className="muted">Only you can see these. Choose one to book.</p>
+      </div>
+      {round.source === "sample" && <div className="notice">These are sample plans. Real plans need an Anthropic API key on the server.</div>}
+      {roundIdx > 0 && (
+        <div className="notice">Round {roundIdx + 1}. Adjusted for: {[...round.feedbackReasons, round.feedbackText].filter(Boolean).join(", ") || "something different"}.</div>
+      )}
+
+      {round.plans.map((plan, i) => (
+        <PlanCard key={i} plan={plan}>
+          {picking === i ? (
+            <div className="stack-sm">
+              <p><b>How should {them} find out?</b></p>
+              <button className="btn" disabled={saving} onClick={() => onChoose(roundIdx, i, "full")}>Share the full plan</button>
+              <button className="btn secondary" disabled={saving} onClick={() => onChoose(roundIdx, i, "hints")}>Send hints only (surprise)</button>
+              <button className="btn link" onClick={() => setPicking(null)}>Cancel</button>
+            </div>
+          ) : (
+            <button className="btn" onClick={() => setPicking(i)}>Choose this plan</button>
+          )}
+        </PlanCard>
+      ))}
+
+      <div className="card stack">
+        <div className="stack-sm">
+          <h2>None of these right?</h2>
+          <p className="muted small">Tell us what&apos;s off and we&apos;ll make three new options.</p>
+        </div>
+        <div className="chips">
+          {FEEDBACK_REASONS.map((r) => (
+            <button key={r} type="button" className="chip" aria-pressed={reasons.includes(r)} onClick={() => setReasons(reasons.includes(r) ? reasons.filter((x) => x !== r) : [...reasons, r])}>{r}</button>
+          ))}
+        </div>
+        <label className="field">Or in your own words
+          <textarea value={text} maxLength={400} onChange={(e) => setText(e.target.value)} placeholder="For example: somewhere with live music, and done by 9" />
+        </label>
+        {confirmMore ? (
+          <div className="stack-sm">
+            <p>You&apos;ve seen {rec.rounds.length * 3} options. Keep going, or start over with new answers?</p>
+            <div className="row">
+              <Link className="btn secondary" href="/plan/new">Start over</Link>
+              <button className="btn" onClick={more}>Keep going</button>
+            </div>
+          </div>
+        ) : (
+          <button className="btn secondary" onClick={more}>Show three new options</button>
+        )}
+        {wantsInput && <p className="muted small">{them} never sees the options you pass on.</p>}
+      </div>
+    </>
+  );
+}
+
+function Confirmed({ rec, partnerUrl, icsUrl }: { rec: DateRecord; partnerUrl: string; icsUrl: string }) {
+  const { copied, copy } = useCopy();
+  const plan = rec.rounds[rec.chosen!.round].plans[rec.chosen!.index];
+  const them = rec.setup.partnerName;
+  const day = formatDay(plan.date);
+  const outfit = OUTFITS.find((o) => o.value === rec.planner.outfit)?.label ?? "Come as you are";
+  const partnerText = rec.chosen!.reveal === "full"
+    ? `It's booked: ${day}, starting at ${plan.startTime}. ${plan.title}. Full plan: ${partnerUrl}`
+    : `Keep ${day} free from ${plan.startTime} to about ${plan.endTime}. Dress code: ${outfit.toLowerCase()}. The rest is a surprise. Details: ${partnerUrl}`;
+  const sitterText = `Hi${rec.setup.sitterNote ? ` ${rec.setup.sitterNote}` : ""}, are you free ${day} from about ${plan.startTime} until ${plan.endTime}? Thanks! ${rec.setup.plannerName}`;
+  const bookable = plan.stops.filter((s) => bookingLink(s, plan.date));
+
+  return (
+    <>
+      <PlottieHero tone="peach" badge="heart" />
+      <div className="card dark stack-sm">
+        <div className="eyebrow">Plan chosen</div>
+        <h2 style={{ fontSize: 22 }}>{plan.title}</h2>
+        <p style={{ opacity: 0.85, fontSize: 14 }}>{day} · {plan.startTime}–{plan.endTime} · {plan.totalEstimate}</p>
+      </div>
+
+      <div className="stack-sm">
+        <h3>Reservations</h3>
+        {bookable.length ? (
+          <div className="card stack-sm">
+            {bookable.map((s, i) => {
+              const b = bookingLink(s, plan.date)!;
+              return (
+                <div key={i} className="stack-sm" style={{ gap: 4, paddingBottom: 8, borderBottom: i < bookable.length - 1 ? "1px solid var(--line-2)" : 0 }}>
+                  <p><b>{s.time} · {s.name}</b></p>
+                  {s.bookingTip && <div className="tip">{s.bookingTip}</div>}
+                  <a href={b.href} target="_blank" rel="noopener noreferrer">{b.label}</a>
+                </div>
+              );
+            })}
+          </div>
+        ) : <p className="muted">Nothing to book ahead.</p>}
+      </div>
+
+      <div className="stack-sm">
+        <h3>Add to your calendar</h3>
+        <div className="row">
+          <a className="btn secondary" href={googleCalendarLink(plan)} target="_blank" rel="noopener noreferrer">Google Calendar</a>
+          <a className="btn secondary" href={icsUrl}>Apple or Outlook</a>
+        </div>
+      </div>
+
+      <div className="stack-sm">
+        <h3>Tell {them}</h3>
+        <p className="muted small">{rec.chosen!.reveal === "full" ? `${them}'s link now shows the full plan.` : `${them}'s link now shows only the time and dress code.`}</p>
+        <div className="sms">{partnerText}</div>
+        <div className="row">
+          <a className="btn" href={smsHref(partnerText)}>Text {them}</a>
+          <button className="btn secondary" onClick={() => copy("p", partnerText)}>{copied === "p" ? "Copied" : "Copy"}</button>
+        </div>
+      </div>
+
+      {rec.setup.sitter && (
+        <div className="stack-sm">
+          <h3>Ask your sitter</h3>
+          <div className="sms">{sitterText}</div>
+          <div className="row">
+            <a className="btn" href={smsHref(sitterText)}>Text sitter</a>
+            <button className="btn secondary" onClick={() => copy("s", sitterText)}>{copied === "s" ? "Copied" : "Copy"}</button>
+          </div>
+        </div>
+      )}
+
+      <PlanCard plan={plan} />
+      <Link className="btn secondary" href="/plan/new">Plan another date</Link>
+    </>
+  );
+}
