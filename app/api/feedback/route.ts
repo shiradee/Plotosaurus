@@ -4,6 +4,7 @@ import { z } from "zod";
 import { kvPut } from "@/lib/kv";
 import { newToken } from "@/lib/store";
 import { appendSheetRow } from "@/lib/sheet";
+import { bumpStat } from "@/lib/spend";
 
 const Rating = z.number().int().min(1).max(5).optional();
 const FeedbackSchema = z.object({
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
   // Keep a copy in the app's own storage in case the sheet is unreachable.
   await kvPut(`feedback-${newToken(9)}`, { ...f, ref: undefined, dateId, submittedAt: new Date().toISOString() }).catch((e) => console.error("feedback store", e));
 
+  await bumpStat("feedback").catch(() => {});
   await appendSheetRow(row);
   return NextResponse.json({ ok: true });
 }

@@ -4,6 +4,7 @@ import { newToken, saveDate } from "@/lib/store";
 import type { DateRecord } from "@/lib/types";
 import { addUserDate, currentEmail, origin } from "@/lib/auth";
 import { sendEmail, simpleEmail } from "@/lib/email";
+import { bumpStat } from "@/lib/spend";
 
 export async function POST(req: Request) {
   const parsed = CreateSchema.safeParse(await req.json().catch(() => null));
@@ -33,6 +34,7 @@ export async function POST(req: Request) {
   const email = await currentEmail();
   if (email) rec.ownerEmail = email;
   await saveDate(rec);
+  await bumpStat(demo ? "demoDates" : "realDates").catch(() => {});
   if (email) {
     await addUserDate(email, rec);
     // A copy of the link, so the planner can get back from their inbox.

@@ -53,3 +53,12 @@ export async function countPersonRound(ip: string) {
   const n = (await kvGet<{ n: number }>(k))?.n ?? 0;
   await kvPut(k, { n: n + 1 });
 }
+
+export type StatField = "demoDates" | "realDates" | "waitlist" | "feedback";
+
+/** Counts events per Pacific day, for the owner's usage page. */
+export async function bumpStat(field: StatField) {
+  const key = `stats-${today()}`;
+  const cur = (await kvGet<Partial<Record<StatField, number>>>(key)) ?? {};
+  await kvPut(key, { ...cur, [field]: (cur[field] ?? 0) + 1 });
+}

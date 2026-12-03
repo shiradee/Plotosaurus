@@ -1,6 +1,6 @@
 import { Wordmark } from "@/components/Brand";
 import { kvGet } from "@/lib/kv";
-import { dailyLimitUsd } from "@/lib/spend";
+import { dailyLimitUsd, type StatField } from "@/lib/spend";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Usage · Plotosaurus", robots: { index: false } };
@@ -13,21 +13,29 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
     return <main className="shell"><header className="topbar"><Wordmark /></header><p>Add <code>?code=</code> and the invite code to the address to see usage.</p></main>;
   }
   const days = Array.from({ length: 14 }, (_, i) => new Date(Date.now() - i * 86400_000).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" }));
-  const rows = await Promise.all(days.map(async (d) => ({ d, v: await kvGet<{ usd: number; rounds: number }>(`spend-${d.replaceAll("-", "")}`) })));
+  const rows = await Promise.all(days.map(async (d) => {
+    const k = d.replaceAll("-", "");
+    const [v, st] = await Promise.all([kvGet<{ usd: number; rounds: number }>(`spend-${k}`), kvGet<Partial<Record<StatField, number>>>(`stats-${k}`)]);
+    return { d, v, st: st ?? {} };
+  }));
   const total = rows.reduce((s, r) => s + (r.v?.usd ?? 0), 0);
   return (
-    <main className="shell">
+    <main className="shell" style={{ maxWidth: 900 }}>
       <header className="topbar"><Wordmark /></header>
-      <div className="stack">
+      <div className="stack" style={{ overflowX: "auto" }}>
         <h1>Usage</h1>
-        <p className="muted">Claude spend on plans, by day (Pacific). Daily cap: ${dailyLimitUsd()}. Counted since the cap was added on Dec 3. Demo plans cost nothing and aren&apos;t counted.</p>
+        <p className="muted">Claude spend on plans, by day (Pacific). Daily cap: ${dailyLimitUsd()}. Counted since the cap was added on Dec 3. Date and signup counts start Dec 3 evening; earlier visits aren&apos;t counted. Page visits are in Vercel Analytics.</p>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead><tr><th style={{ textAlign: "left" }}>Day</th><th style={{ textAlign: "right" }}>Rounds of plans</th><th style={{ textAlign: "right" }}>Spend</th></tr></thead>
+          <thead><tr><th style={{ textAlign: "left" }}>Day</th><th style={{ textAlign: "right" }}>Demo dates</th><th style={{ textAlign: "right" }}>Real dates</th><th style={{ textAlign: "right" }}>Plan rounds</th><th style={{ textAlign: "right" }}>Waitlist</th><th style={{ textAlign: "right" }}>Feedback</th><th style={{ textAlign: "right" }}>Spend</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.d} style={{ borderTop: "1px solid var(--line)" }}>
                 <td style={{ padding: "6px 0" }}>{r.d}</td>
+                <td style={{ textAlign: "right" }}>{r.st.demoDates ?? 0}</td>
+                <td style={{ textAlign: "right" }}>{r.st.realDates ?? 0}</td>
                 <td style={{ textAlign: "right" }}>{r.v?.rounds ?? 0}</td>
+                <td style={{ textAlign: "right" }}>{r.st.waitlist ?? 0}</td>
+                <td style={{ textAlign: "right" }}>{r.st.feedback ?? 0}</td>
                 <td style={{ textAlign: "right" }}>${(r.v?.usd ?? 0).toFixed(2)}</td>
               </tr>
             ))}
