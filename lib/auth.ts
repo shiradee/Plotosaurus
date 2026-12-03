@@ -18,6 +18,8 @@ export interface UserDate { token: string; partnerName: string; createdAt: strin
 interface User { email: string; dates: UserDate[] }
 
 export async function origin() {
+  // Links we share or email always use the public domain in production (the vercel.app address needs a Vercel login).
+  if (process.env.VERCEL_ENV === "production") return process.env.PUBLIC_ORIGIN ?? "https://plotosaur.us";
   const h = await headers();
   return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
 }
