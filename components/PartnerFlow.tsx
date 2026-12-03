@@ -64,7 +64,7 @@ export default function PartnerFlow({ view }: { view: PartnerView }) {
   if (view.status === "answered" || view.status === "trusts") {
     return (
       <Shell>
-        <PlottieHero tone="lime" badge="heart" />
+        <PlottieHero scene="garden" />
         <h1>Thanks, you&apos;re all set</h1>
         <p className="lede">{view.status === "answered" ? `${p} will see plans that fit both of you.` : `${p} will plan it.`} When it&apos;s booked, this page will show {view.status === "answered" ? "the details" : "what you need to know"}.</p>
         <div className="card stack-sm">
@@ -78,7 +78,7 @@ export default function PartnerFlow({ view }: { view: PartnerView }) {
   if (view.status === "expired") {
     return (
       <Shell>
-        <PlottieHero tone="mint" badge="pin" />
+        <PlottieHero scene="night" />
         <h1>The response deadline has passed</h1>
         <p className="lede">{p} is planning the date with their own preferences. You can ask them to extend the deadline.</p>
       </Shell>
@@ -88,7 +88,7 @@ export default function PartnerFlow({ view }: { view: PartnerView }) {
   if (screen === "invite") {
     return (
       <Shell>
-        <PlottieHero tone="mint" badge="pin" />
+        <PlottieHero scene="balloons" />
         <h1>{p} is planning a date and wants your input</h1>
         {view.message && <div className="card"><p>{view.message}</p></div>}
         {view.deadline && (
@@ -187,7 +187,7 @@ function PlanForPartner({ view }: { view: PartnerView }) {
   if (c.reveal === "full") {
     return (
       <>
-        <PlottieHero tone="peach" badge="heart" />
+        <PlottieHero scene="fireworks" badge="heart" />
         <h1>Your date with {view.plannerName} is planned</h1>
         <div className="row">
           <a className="btn secondary" href={googleCalendarLink(c.plan)} target="_blank" rel="noopener noreferrer">Google Calendar</a>
@@ -201,7 +201,7 @@ function PlanForPartner({ view }: { view: PartnerView }) {
   const outfit = OUTFITS.find((o) => o.value === c.outfit)?.label ?? "Come as you are";
   return (
     <>
-      <PlottieHero tone="peach" badge="heart" />
+      <PlottieHero scene="gift" />
       <h1>{view.plannerName} has planned a surprise</h1>
       <div className="card">
         <dl className="kv">

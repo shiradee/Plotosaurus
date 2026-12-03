@@ -147,7 +147,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
   if (busy) return <Making />;
   return (
     <>
-      <PlottieHero tone="lime" badge="star" />
+      <PlottieHero scene="mailbox" />
       <h1>Waiting for {them}&apos;s answers</h1>
       <div className="card">
         <dl className="kv">
@@ -268,7 +268,7 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved }: { rec: DateRecord; partne
 
   return (
     <>
-      <PlottieHero tone="peach" badge="heart" />
+      <PlottieHero scene="fireworks" badge="heart" />
       <div className="card dark stack-sm">
         <div className="eyebrow">Plan chosen</div>
         <h2 style={{ fontSize: 22 }}>{plan.title}</h2>
