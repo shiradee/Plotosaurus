@@ -1,10 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
+const description = "Plan a date in San Diego. Get three plans with real places and booking links, and your date can add their preferences.";
+const ogImage = { url: "/og.png", width: 1200, height: 627, alt: "Plottie the dinosaur on a San Diego beach next to the Plotosaurus logo" };
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://plotosaur.us"),
   title: "Plotosaurus",
-  description: "Plan a date together. One person plans, the other can add their preferences from a link.",
+  description,
   icons: { icon: "/plottie.svg" },
+  openGraph: { type: "website", siteName: "Plotosaurus", title: "Plotosaurus: plan a date in San Diego", description, url: "/", images: [ogImage] },
+  twitter: { card: "summary_large_image", title: "Plotosaurus: plan a date in San Diego", description, images: [ogImage.url] },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#EAF4F2" };
 
