@@ -42,6 +42,7 @@ export default function Home() {
           </ol>
         </section>
         <p className="muted small">Free. San Diego County, plus day trips to Orange County and LA.</p>
+        <footer className="muted small" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>© 2026 S. Kates</footer>
       </div>
     </main>
   );
