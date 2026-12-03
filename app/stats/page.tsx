@@ -1,5 +1,6 @@
 import { Wordmark } from "@/components/Brand";
 import { kvGet } from "@/lib/kv";
+import { listAllDates } from "@/lib/store";
 import { dailyLimitUsd, type StatField } from "@/lib/spend";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +19,18 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
     const [v, st] = await Promise.all([kvGet<{ usd: number; rounds: number }>(`spend-${k}`), kvGet<Partial<Record<StatField, number>>>(`stats-${k}`)]);
     return { d, v, st: st ?? {} };
   }));
+  // Counted from the stored dates themselves, so this goes back to the first date.
+  const all = await listAllDates().catch(() => []);
+  const byDay = new Map<string, { demo: number; real: number; partner: number; chosen: number }>();
+  for (const r of all) {
+    const d = new Date(r.createdAt).toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+    const v = byDay.get(d) ?? { demo: 0, real: 0, partner: 0, chosen: 0 };
+    if (r.demo) v.demo++; else v.real++;
+    if (r.partner.status === "answered" || r.partner.status === "trusts") v.partner++;
+    if (r.chosen) v.chosen++;
+    byDay.set(d, v);
+  }
+  const dayRows = [...byDay.entries()].sort((a, b) => b[0].localeCompare(a[0]));
   const total = rows.reduce((s, r) => s + (r.v?.usd ?? 0), 0);
   return (
     <main className="shell" style={{ maxWidth: 900 }}>
@@ -42,6 +55,22 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
           </tbody>
         </table>
         <p><b>Last 14 days: ${total.toFixed(2)}</b></p>
+        <h2>All dates, by the day they were started</h2>
+        <p className="muted small">Counted from every saved date, so this includes the days before tracking began.</p>
+        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <thead><tr><th style={{ textAlign: "left" }}>Day</th><th style={{ textAlign: "right" }}>Demo dates</th><th style={{ textAlign: "right" }}>Real dates</th><th style={{ textAlign: "right" }}>Partner responded</th><th style={{ textAlign: "right" }}>Plan chosen</th></tr></thead>
+          <tbody>
+            {dayRows.map(([d, v]) => (
+              <tr key={d} style={{ borderTop: "1px solid var(--line)" }}>
+                <td style={{ padding: "6px 0" }}>{d}</td>
+                <td style={{ textAlign: "right" }}>{v.demo}</td>
+                <td style={{ textAlign: "right" }}>{v.real}</td>
+                <td style={{ textAlign: "right" }}>{v.partner}</td>
+                <td style={{ textAlign: "right" }}>{v.chosen}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </main>
   );

@@ -92,3 +92,19 @@ export async function findByToken(token: string, role: "planner" | "partner"): P
   const all = await readAllFiles();
   return all.find((r) => (role === "planner" ? r.plannerToken : r.partnerToken) === token) ?? null;
 }
+
+/** Every stored date (owner usage page only). Reads up to 1,000. */
+export async function listAllDates(): Promise<DateRecord[]> {
+  if (useDb) {
+    await ensureTable();
+    const q = await sql();
+    return (await q`SELECT data FROM dates ORDER BY updated_at DESC LIMIT 1000`).map((r) => r.data as DateRecord);
+  }
+  if (useBlob) {
+    const { list } = await import("@vercel/blob");
+    const { blobs } = await list({ prefix: "dates/", limit: 1000 });
+    const recs = await Promise.all(blobs.map((b) => blobGet<DateRecord>(b.pathname).catch(() => null)));
+    return recs.filter((r): r is DateRecord => !!r);
+  }
+  return readAllFiles();
+}
