@@ -20,7 +20,7 @@ Set these environment variables:
 
 - `ANTHROPIC_API_KEY`: Claude is called only from the server.
 - Storage, one of:
-  - `BLOB_READ_WRITE_TOKEN`: a **private** Vercel Blob store connected to the project (simplest; Vercel adds this when you connect the store).
+  - A **private** Vercel Blob store connected to the project (simplest). Vercel adds `BLOB_STORE_ID` (OIDC) or `BLOB_READ_WRITE_TOKEN` when you connect it.
   - `DATABASE_URL`: a Neon Postgres database (Vercel Marketplace). The table is created on first use.
 - `PLANNER_INVITE_CODE` (optional): planners must enter this code to start, which keeps a friends test private and protects the API budget.
 
