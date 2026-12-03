@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Some answers are missing or invalid." }, { status: 400 });
   const { inviteCode, setup, planner, plannerBudgetGuess } = parsed.data;
 
-  const required = process.env.PLANNER_INVITE_CODE;
+  const required = process.env.PLANNER_INVITE_CODE?.trim();
   if (required && inviteCode?.trim().toLowerCase() !== required.toLowerCase()) {
     return NextResponse.json({ error: "That invite code doesn't match." }, { status: 403 });
   }
