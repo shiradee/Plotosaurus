@@ -194,6 +194,7 @@ function PlanForPartner({ view }: { view: PartnerView }) {
           <a className="btn secondary" href={view.icsUrl}>Apple or Outlook</a>
         </div>
         <PlanCard plan={c.plan} showCost={!!c.plan.totalEstimate} showBooking={false} />
+        <Enjoy name={view.plannerName} />
       </>
     );
   }
@@ -212,6 +213,19 @@ function PlanForPartner({ view }: { view: PartnerView }) {
       </div>
       <a className="btn secondary" href={view.icsUrl}>Add to calendar</a>
       <p className="muted small">The rest is a surprise.</p>
+      <Enjoy name={view.plannerName} />
     </>
+  );
+}
+
+function Enjoy({ name }: { name: string }) {
+  return (
+    <div className="card lime stack" style={{ textAlign: "center", padding: "24px 16px" }}>
+      <div className="stack-sm">
+        <h2>Enjoy your date with {name}!</h2>
+        <p className="muted small">Want to plan the next one? Plotosaurus is free.</p>
+      </div>
+      <Link className="btn secondary" href="/">Plan a date</Link>
+    </div>
   );
 }
