@@ -239,12 +239,6 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
                 )}
               </>
             )}
-            {setup.wantsInput && (
-              <label className="toggle check" style={{ justifyContent: "flex-start" }}>
-                <input type="checkbox" checked={setup.showPriceToPartner} onChange={(e) => set({ showPriceToPartner: e.target.checked })} />
-                <span>Show {them} a price range<br /><span className="hint">Off by default. They&apos;d see $ to $$$$, never an amount.</span></span>
-              </label>
-            )}
           </>
         )}
 

@@ -29,7 +29,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
             reveal: "full",
             plan: {
               ...chosenPlan,
-              totalEstimate: rec.setup.showPriceToPartner ? "$".repeat(chosenPlan.costLevel) : "",
+              totalEstimate: "", // the partner never sees prices
               isOverBudget: false,
               overBudgetReason: "",
               stops: chosenPlan.stops.map((s) => ({ ...s, costEstimate: "" })),

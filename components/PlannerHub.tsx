@@ -8,6 +8,7 @@ import { bookingLink, googleCalendarLink } from "@/lib/links";
 import { PlottieHero, Wordmark } from "./Brand";
 import { PlanCard } from "./PlanCard";
 import SignInForm from "./SignInForm";
+import SurfingPlottie from "./SurfingPlottie";
 import { rememberDate } from "@/lib/device";
 
 const when = (iso: string) =>
@@ -110,9 +111,9 @@ function SaveDate({ token }: { token: string }) {
 function Making() {
   return (
     <div className="card loading-card" role="status">
-      <span className="spinner dark" />
+      <SurfingPlottie />
       <p><b>Making three plans</b></p>
-      <p className="muted">This usually takes under a minute.</p>
+      <p className="muted">This usually takes about a minute.</p>
     </div>
   );
 }
