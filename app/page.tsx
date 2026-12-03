@@ -41,7 +41,7 @@ export default function Home() {
             <li>Pick one of three plans, then book and add it to your calendar.</li>
           </ol>
         </section>
-        <p className="muted small">Free. San Diego County, plus day trips to Orange County and LA.</p>
+        <p className="muted small">Free. San Diego County, plus day trips to Orange County and LA. In private testing: no invite code? <Link href="/plan/new">Try the demo</Link> or <Link href="/waitlist">join the waitlist</Link>.</p>
         <footer className="muted small" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>plotosaur.us by Shira Kates · © 2026 · <Link href="/feedback">Send feedback</Link></footer>
       </div>
     </main>

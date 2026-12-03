@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { kvPut } from "@/lib/kv";
 import { newToken } from "@/lib/store";
+import { appendSheetRow } from "@/lib/sheet";
 
 const Rating = z.number().int().min(1).max(5).optional();
 const FeedbackSchema = z.object({
@@ -42,17 +43,6 @@ export async function POST(req: Request) {
   // Keep a copy in the app's own storage in case the sheet is unreachable.
   await kvPut(`feedback-${newToken(9)}`, { ...f, ref: undefined, dateId, submittedAt: new Date().toISOString() }).catch((e) => console.error("feedback store", e));
 
-  const url = process.env.FEEDBACK_SHEET_URL?.trim();
-  if (url) {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ row }),
-      redirect: "follow",
-    }).catch((e) => { console.error("feedback sheet", e); return null; });
-    if (!res || !res.ok) console.error("feedback sheet status", res?.status);
-  } else {
-    console.log("[feedback, no FEEDBACK_SHEET_URL]", JSON.stringify(row));
-  }
+  await appendSheetRow(row);
   return NextResponse.json({ ok: true });
 }

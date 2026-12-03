@@ -33,6 +33,7 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
   const [answers, setAnswersState] = useState<PersonAnswers>(emptyAnswers());
   const [budgetGuess, setBudgetGuess] = useState<number | undefined>();
   const [inviteCode, setInviteCode] = useState("");
+  const [demo, setDemo] = useState(false);
   const [i, setI] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,7 +53,7 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
   function check(): string {
     if (step === "names") {
       if (!setup.plannerName.trim() || !setup.partnerName.trim()) return "Enter both first names.";
-      if (needsInviteCode && !inviteCode.trim()) return "Enter the invite code you were given.";
+      if (needsInviteCode && !demo && !inviteCode.trim()) return "Enter the invite code you were given, or try the demo.";
     }
     if (step === "where") {
       if (!answers.availability.length) return "Pick at least one time that works for you.";
@@ -69,7 +70,7 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
     const msg = check();
     setError(msg);
     if (msg) return;
-    if (step === "names" && needsInviteCode) {
+    if (step === "names" && needsInviteCode && !demo) {
       setBusy(true);
       const r = await fetch("/api/invite-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: inviteCode }) }).catch(() => null);
       setBusy(false);
@@ -90,7 +91,7 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
       const res = await fetch("/api/dates", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inviteCode: inviteCode || undefined, setup: { ...setup, zip: setup.zip.trim() }, planner, plannerBudgetGuess: setup.payer === "them" ? budgetGuess : undefined }),
+        body: JSON.stringify({ inviteCode: demo ? undefined : inviteCode || undefined, demo: demo || undefined, setup: { ...setup, zip: setup.zip.trim() }, planner, plannerBudgetGuess: setup.payer === "them" ? budgetGuess : undefined }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
@@ -122,11 +123,19 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
             <label className="field">Their first name
               <input type="text" value={setup.partnerName} maxLength={40} autoComplete="off" onChange={(e) => set({ partnerName: e.target.value })} />
             </label>
-            {needsInviteCode && (
-              <label className="field" style={{ borderTop: "1px solid var(--line)", paddingTop: 20 }}>Invite code <span className="hint">Plotosaurus is in a private test. Use the code you were sent.</span>
-                <input type="text" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} autoComplete="off" autoCapitalize="none" />
-              </label>
-            )}
+            {needsInviteCode && (demo ? (
+              <div className="notice stack-sm" style={{ marginTop: 4 }}>
+                <p><b>You&apos;re trying the demo.</b> You&apos;ll go through every step and see sample plans, not plans made for you and {them}.</p>
+                <p className="small"><button type="button" className="btn link" style={{ padding: 0 }} onClick={() => setDemo(false)}>I have an invite code</button></p>
+              </div>
+            ) : (
+              <div className="stack-sm" style={{ borderTop: "1px solid var(--line)", paddingTop: 20 }}>
+                <label className="field">Invite code <span className="hint">Plotosaurus is in a private test. Use the code you were sent.</span>
+                  <input type="text" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} autoComplete="off" autoCapitalize="none" />
+                </label>
+                <p className="small muted">No code? <button type="button" className="btn link" style={{ padding: 0, display: "inline" }} onClick={() => { setDemo(true); setError(""); }}>Try the demo</button> or <a href="/waitlist">join the waitlist</a>.</p>
+              </div>
+            ))}
           </>
         )}
 

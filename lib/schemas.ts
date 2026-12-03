@@ -41,6 +41,7 @@ export const SetupSchema = z.object({
 
 export const CreateSchema = z.object({
   inviteCode: z.string().max(100).optional(),
+  demo: z.boolean().optional(),
   setup: SetupSchema,
   planner: AnswersSchema,
   plannerBudgetGuess: z.number().min(0).max(100000).optional(),

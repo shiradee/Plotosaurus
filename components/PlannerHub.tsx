@@ -204,7 +204,12 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
         <h1>Plan options</h1>
         <p className="muted">Only you can see these. Choose one to book.</p>
       </div>
-      {round.source === "sample" && <div className="notice">These are sample plans. Real plans need an Anthropic API key on the server.</div>}
+      {rec.demo ? (
+        <div className="notice stack-sm">
+          <p><b>This is the demo.</b> These are sample plans, not plans made for you and {them}.</p>
+          <p className="small"><Link href="/waitlist">Join the waitlist</Link> to get plans made for your date.</p>
+        </div>
+      ) : round.source === "sample" && <div className="notice">These are sample plans. Real plans need an Anthropic API key on the server.</div>}
       {roundIdx > 0 && (
         <div className="notice">Round {roundIdx + 1}. Adjusted for: {[...round.feedbackReasons, round.feedbackText].filter(Boolean).join(", ") || "something different"}.</div>
       )}
@@ -224,7 +229,7 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
         </PlanCard>
       ))}
 
-      <div className="card stack">
+      {!rec.demo && <div className="card stack">
         <div className="stack-sm">
           <h2>None of these right?</h2>
           <p className="muted small">Tell us what&apos;s off and we&apos;ll make three new options.</p>
@@ -249,7 +254,7 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
           <button className="btn secondary" onClick={more}>Show three new options</button>
         )}
         {wantsInput && <p className="muted small">{them} never sees the options you pass on.</p>}
-      </div>
+      </div>}
     </>
   );
 }

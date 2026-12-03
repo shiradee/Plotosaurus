@@ -8,10 +8,10 @@ import { sendEmail, simpleEmail } from "@/lib/email";
 export async function POST(req: Request) {
   const parsed = CreateSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Some answers are missing or invalid." }, { status: 400 });
-  const { inviteCode, setup, planner, plannerBudgetGuess } = parsed.data;
+  const { inviteCode, demo, setup, planner, plannerBudgetGuess } = parsed.data;
 
   const required = process.env.PLANNER_INVITE_CODE?.trim();
-  if (required && inviteCode?.trim().toLowerCase() !== required.toLowerCase()) {
+  if (!demo && required && inviteCode?.trim().toLowerCase() !== required.toLowerCase()) {
     return NextResponse.json({ error: "That invite code doesn't match." }, { status: 403 });
   }
 
@@ -28,6 +28,7 @@ export async function POST(req: Request) {
     deadline: setup.wantsInput ? new Date(now.getTime() + setup.deadlineHours * 3600_000).toISOString() : undefined,
     partner: { status: setup.wantsInput ? "waiting" : "not_invited" },
     rounds: [],
+    ...(demo ? { demo: true } : {}),
   };
   const email = await currentEmail();
   if (email) rec.ownerEmail = email;
