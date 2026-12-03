@@ -27,13 +27,13 @@ const initialSetup: PlannerSetup = {
   deadlineHours: 24,
 };
 
-export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: boolean }) {
+export default function PlannerWizard({ needsInviteCode, startInDemo = false }: { needsInviteCode: boolean; startInDemo?: boolean }) {
   const router = useRouter();
   const [setup, setSetupState] = useState<PlannerSetup>(initialSetup);
   const [answers, setAnswersState] = useState<PersonAnswers>(emptyAnswers());
   const [budgetGuess, setBudgetGuess] = useState<number | undefined>();
   const [inviteCode, setInviteCode] = useState("");
-  const [demo, setDemo] = useState(false);
+  const [demo, setDemo] = useState(startInDemo);
   const [i, setI] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -102,7 +102,7 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
     }
   }
 
-  const back = () => { setError(""); if (i > 0) setI(i - 1); else router.push("/"); };
+  const back = () => { setError(""); if (i > 0) setI(i - 1); else router.push(startInDemo ? "/demo" : "/"); };
   const payingSelf = setup.payer === "me" || setup.payer === "undecided" || setup.payer === "both";
 
   return (
@@ -123,7 +123,7 @@ export default function PlannerWizard({ needsInviteCode }: { needsInviteCode: bo
             <label className="field">Their first name
               <input type="text" value={setup.partnerName} maxLength={40} autoComplete="off" onChange={(e) => set({ partnerName: e.target.value })} />
             </label>
-            {needsInviteCode && (demo ? (
+            {needsInviteCode && !startInDemo && (demo ? (
               <div className="notice stack-sm" style={{ marginTop: 4 }}>
                 <p><b>You&apos;re trying the demo.</b> You&apos;ll go through every step and see sample plans, not plans made for you and {them}.</p>
                 <p className="small"><button type="button" className="btn link" style={{ padding: 0 }} onClick={() => setDemo(false)}>I have an invite code</button></p>

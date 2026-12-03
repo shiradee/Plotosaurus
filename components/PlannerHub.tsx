@@ -206,8 +206,7 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
       </div>
       {rec.demo ? (
         <div className="notice stack-sm">
-          <p><b>This is the demo.</b> These are sample plans, not plans made for you and {them}.</p>
-          <p className="small"><Link href="/waitlist">Join the waitlist</Link> to get plans made for your date.</p>
+          <p><b>Demo:</b> these are sample plans, so they won&apos;t match every answer. <Link href="/waitlist">Join the waitlist</Link> for plans made for your date.</p>
         </div>
       ) : round.source === "sample" && <div className="notice">These are sample plans. Real plans need an Anthropic API key on the server.</div>}
       {roundIdx > 0 && (
@@ -335,11 +334,21 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved }: { rec: DateRecord; partne
           <h2>Enjoy your date with {them}!</h2>
           <p className="muted small">Open this page on the day for times, directions and play prompts.</p>
         </div>
-        <div className="stack-sm">
-          <Link className="btn" href="/plan/new">Plan another date</Link>
-          <Link className="btn secondary" href="/dates">See my dates</Link>
-        </div>
-        <p className="small">After your date, <Link href={`/feedback?r=planner&d=${encodeURIComponent(rec.plannerToken)}`}>tell us how it went</Link>.</p>
+        {rec.demo ? (
+          <div className="stack-sm">
+            <p className="small">That was the demo, with sample plans. Join the waitlist to get plans made for your real date.</p>
+            <Link className="btn" href="/waitlist">Join the waitlist</Link>
+            <Link className="btn secondary" href="/feedback?r=planner">Send feedback</Link>
+          </div>
+        ) : (
+          <>
+            <div className="stack-sm">
+              <Link className="btn" href="/plan/new">Plan another date</Link>
+              <Link className="btn secondary" href="/dates">See my dates</Link>
+            </div>
+            <p className="small">After your date, <Link href={`/feedback?r=planner&d=${encodeURIComponent(rec.plannerToken)}`}>tell us how it went</Link>.</p>
+          </>
+        )}
       </div>
     </>
   );
