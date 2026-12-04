@@ -160,7 +160,7 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
               <ol>
                 <li>Your message and the response deadline.</li>
                 <li>A choice: answer the questions (about 2 minutes), or choose &ldquo;No input. I trust {setup.plannerName || "you"} to plan it.&rdquo;</li>
-                <li>Preferences, restrictions and when they&apos;re free. Budget only if they&apos;re paying.</li>
+                <li>Their preferences, restrictions and when they&apos;re free. If they&apos;re paying, we&apos;ll also ask for their budget.</li>
                 <li>A confirmation. They never see your budget.</li>
               </ol>
             </details>
