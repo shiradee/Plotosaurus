@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/Brand";
+import TrackVisit from "@/components/TrackVisit";
 
 export default function HomePage({ demo = false }: { demo?: boolean }) {
   const start = demo ? "/plan/new?demo=1" : "/plan/new";
   return (
     <main className="shell">
+      <TrackVisit page={demo ? "demo" : "home"} />
       <header className="topbar"><Wordmark href={null} /><Link href="/dates" className="small">My dates</Link></header>
       <div className="stack" style={{ gap: 24 }}>
         <div className="scene" aria-hidden="true">

@@ -17,7 +17,8 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
   const rows = await Promise.all(days.map(async (d) => {
     const k = d.replaceAll("-", "");
     const [v, st] = await Promise.all([kvGet<{ usd: number; rounds: number }>(`spend-${k}`), kvGet<Partial<Record<StatField, number>>>(`stats-${k}`)]);
-    return { d, v, st: st ?? {} };
+    const vis = (await kvGet<Record<string, number>>(`visits-${k}`)) ?? {};
+    return { d, v, st: st ?? {}, vis };
   }));
   // Counted from the stored dates themselves, so this goes back to the first date.
   const all = await listAllDates().catch(() => []);
@@ -37,13 +38,16 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
       <header className="topbar"><Wordmark /></header>
       <div className="stack" style={{ overflowX: "auto" }}>
         <h1>Usage</h1>
-        <p className="muted">Claude spend on plans, by day (Pacific). Daily cap: ${dailyLimitUsd()}. Counted since the cap was added on Dec 3. Date and signup counts start Dec 3 evening; earlier visits aren&apos;t counted. Page visits are in Vercel Analytics.</p>
+        <p className="muted">Claude spend on plans, by day (Pacific). Daily cap: ${dailyLimitUsd()}. Counted since the cap was added on Dec 3. Date and signup counts start Dec 3 evening; earlier visits aren&apos;t counted. Visitor counts start Dec 3 at 4 PM; each person is counted once per page per day.</p>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead><tr><th style={{ textAlign: "left" }}>Day</th><th style={{ textAlign: "right" }}>Demo dates</th><th style={{ textAlign: "right" }}>Real dates</th><th style={{ textAlign: "right" }}>Plan rounds</th><th style={{ textAlign: "right" }}>Waitlist</th><th style={{ textAlign: "right" }}>Feedback</th><th style={{ textAlign: "right" }}>Spend</th></tr></thead>
+          <thead><tr><th style={{ textAlign: "left" }}>Day</th><th style={{ textAlign: "right" }}>Demo visitors</th><th style={{ textAlign: "right" }}>Homepage visitors</th><th style={{ textAlign: "right" }}>From LinkedIn</th><th style={{ textAlign: "right" }}>Demo dates</th><th style={{ textAlign: "right" }}>Real dates</th><th style={{ textAlign: "right" }}>Plan rounds</th><th style={{ textAlign: "right" }}>Waitlist</th><th style={{ textAlign: "right" }}>Feedback</th><th style={{ textAlign: "right" }}>Spend</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.d} style={{ borderTop: "1px solid var(--line)" }}>
                 <td style={{ padding: "6px 0" }}>{r.d}</td>
+                <td style={{ textAlign: "right" }}>{r.vis.demoPeople ?? 0}</td>
+                <td style={{ textAlign: "right" }}>{r.vis.homePeople ?? 0}</td>
+                <td style={{ textAlign: "right" }}>{r.vis.linkedin ?? 0}</td>
                 <td style={{ textAlign: "right" }}>{r.st.demoDates ?? 0}</td>
                 <td style={{ textAlign: "right" }}>{r.st.realDates ?? 0}</td>
                 <td style={{ textAlign: "right" }}>{r.v?.rounds ?? 0}</td>

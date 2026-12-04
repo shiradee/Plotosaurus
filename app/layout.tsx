@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Analytics } from "@vercel/analytics/next";
 
 const description = "Plan a date in San Diego. Get three plans with real places and booking links, and your date can add their preferences.";
 const ogImage = { url: "/og.png", width: 1200, height: 627, alt: "Plottie the dinosaur on a San Diego beach next to the Plotosaurus logo" };
@@ -23,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body>{children}<Analytics /></body>
+      <body>{children}</body>
     </html>
   );
 }
