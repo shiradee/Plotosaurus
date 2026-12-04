@@ -13,6 +13,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
 
   // Only what the partner is allowed to see. Never the planner's budget or answers.
   const chosenPlan = rec.chosen ? rec.rounds[rec.chosen.round].plans[rec.chosen.index] : null;
+  // Prices stay hidden unless the partner is paying and the planner chose to include the estimate.
+  const shareCost = !!rec.chosen?.shareCost && rec.setup.payer === "them";
   const view: PartnerView = {
     token,
     plannerName: rec.setup.plannerName,
@@ -29,13 +31,13 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
             reveal: "full",
             plan: {
               ...chosenPlan,
-              totalEstimate: "", // the partner never sees prices
+              totalEstimate: shareCost ? chosenPlan.totalEstimate : "",
               isOverBudget: false,
               overBudgetReason: "",
-              stops: chosenPlan.stops.map((s) => ({ ...s, costEstimate: "" })),
+              stops: chosenPlan.stops.map((s) => ({ ...s, costEstimate: shareCost ? s.costEstimate : "" })),
             },
           }
-        : { reveal: "hints", date: chosenPlan.date, startTime: chosenPlan.startTime, endTime: chosenPlan.endTime, outfit: rec.planner.outfit, setting: chosenPlan.stops.every((s) => s.kind === "home") ? "home" : "out" }
+        : { reveal: "hints", date: chosenPlan.date, startTime: chosenPlan.startTime, endTime: chosenPlan.endTime, outfit: rec.planner.outfit, setting: chosenPlan.stops.every((s) => s.kind === "home") ? "home" : "out", cost: shareCost ? chosenPlan.totalEstimate : "" }
       : null,
     icsUrl: `/api/dates/${token}/ics`,
   };

@@ -21,7 +21,7 @@ export interface PartnerView {
   familiarity: Familiarity;
   chosen:
     | { reveal: "full"; plan: Plan }
-    | { reveal: "hints"; date: string; startTime: string; endTime: string; outfit: Outfit; setting: "home" | "out" }
+    | { reveal: "hints"; date: string; startTime: string; endTime: string; outfit: Outfit; setting: "home" | "out"; cost: string }
     | null;
   icsUrl: string;
 }
@@ -209,6 +209,7 @@ function PlanForPartner({ view }: { view: PartnerView }) {
           <dt>Time</dt><dd>{c.startTime} to about {c.endTime}</dd>
           <dt>Where</dt><dd>{c.setting === "home" ? "At home" : "Going out"}</dd>
           <dt>Dress code</dt><dd>{outfit}</dd>
+          {c.cost && <><dt>Estimated cost</dt><dd>{c.cost}</dd></>}
         </dl>
       </div>
       <a className="btn secondary" href={view.icsUrl}>Add to calendar</a>

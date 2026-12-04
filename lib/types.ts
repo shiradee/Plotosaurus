@@ -117,7 +117,7 @@ export interface DateRecord {
   deadline?: string; // ISO
   partner: PartnerResponse;
   rounds: Round[];
-  chosen?: { round: number; index: number; reveal: "full" | "hints"; chosenAt: string };
+  chosen?: { round: number; index: number; reveal: "full" | "hints"; shareCost?: boolean; chosenAt: string };
   ownerEmail?: string; // set once the planner signs in
   demo?: boolean; // demo date: sample plans, no Claude calls
 }

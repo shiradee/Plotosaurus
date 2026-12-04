@@ -68,7 +68,7 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved }: {
 
   let body: React.ReactNode;
   if (rec.chosen) body = <Confirmed rec={rec} partnerUrl={partnerUrl} icsUrl={icsUrl} saved={saved} />;
-  else if (rec.rounds.length) body = <>{status !== "expired" && <Outcome rec={rec} status={status} />}<Options rec={rec} busy={busy} saving={action === "choose"} onMore={(reasons, text) => post("plans", { reasons, text })} onChoose={(round, index, reveal) => post("choose", { round, index, reveal })} /></>;
+  else if (rec.rounds.length) body = <>{status !== "expired" && <Outcome rec={rec} status={status} />}<Options rec={rec} busy={busy} saving={action === "choose"} onMore={(reasons, text) => post("plans", { reasons, text })} onChoose={(round, index, reveal, shareCost) => post("choose", { round, index, reveal, shareCost })} /></>;
   else if (status === "waiting") body = <Waiting rec={rec} partnerUrl={partnerUrl} busy={busy} onSkip={() => post("plans")} />;
   else body = (
     <div className="stack">
@@ -176,7 +176,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
 function Options({ rec, busy, saving, onMore, onChoose }: {
   rec: DateRecord; busy: boolean; saving: boolean;
   onMore: (reasons: string[], text: string) => void;
-  onChoose: (round: number, index: number, reveal: "full" | "hints") => void;
+  onChoose: (round: number, index: number, reveal: "full" | "hints", shareCost: boolean) => void;
 }) {
   const roundIdx = rec.rounds.length - 1;
   const round = rec.rounds[roundIdx];
@@ -184,6 +184,7 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
   const [reasons, setReasons] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [confirmMore, setConfirmMore] = useState(false);
+  const [shareCost, setShareCost] = useState(false);
   const them = rec.setup.partnerName;
   const wantsInput = rec.setup.wantsInput;
 
@@ -218,8 +219,14 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
           {picking === i ? (
             <div className="stack-sm">
               <p><b>How should {them} find out?</b></p>
-              <button className="btn" disabled={saving} onClick={() => onChoose(roundIdx, i, "full")}>Share the full plan</button>
-              <button className="btn secondary" disabled={saving} onClick={() => onChoose(roundIdx, i, "hints")}>Send hints only (surprise)</button>
+              {rec.setup.payer === "them" && (
+                <label className="check">
+                  <input type="checkbox" checked={shareCost} onChange={(e) => setShareCost(e.target.checked)} />
+                  <span>Include cost estimate for {them}</span>
+                </label>
+              )}
+              <button className="btn" disabled={saving} onClick={() => onChoose(roundIdx, i, "full", shareCost)}>Share the full plan</button>
+              <button className="btn secondary" disabled={saving} onClick={() => onChoose(roundIdx, i, "hints", shareCost)}>Send hints only (surprise)</button>
               <button className="btn link" onClick={() => setPicking(null)}>Cancel</button>
             </div>
           ) : (
