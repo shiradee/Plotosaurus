@@ -40,7 +40,7 @@ export default async function Stats({ searchParams }: { searchParams: Promise<{ 
         <h1>Usage</h1>
         <p className="muted">Claude spend on plans, by day (Pacific). Daily cap: ${dailyLimitUsd()}. Counted since the cap was added on Dec 3. Date and signup counts start Dec 3 evening; earlier visits aren&apos;t counted. Visitor counts start Dec 3 at 4 PM; each person is counted once per page per day.</p>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead><tr><th style={{ textAlign: "left" }}>Day</th><th style={{ textAlign: "right" }}>Demo visitors</th><th style={{ textAlign: "right" }}>Homepage visitors</th><th style={{ textAlign: "right" }}>From LinkedIn</th><th style={{ textAlign: "right" }}>Demo dates</th><th style={{ textAlign: "right" }}>Real dates</th><th style={{ textAlign: "right" }}>Plan rounds</th><th style={{ textAlign: "right" }}>Waitlist</th><th style={{ textAlign: "right" }}>Feedback</th><th style={{ textAlign: "right" }}>Spend</th></tr></thead>
+          <thead><tr><th style={{ textAlign: "left" }}>Day</th><th style={{ textAlign: "right" }}>Demo visitors</th><th style={{ textAlign: "right" }}>Homepage visitors</th><th style={{ textAlign: "right" }}>From LinkedIn</th><th style={{ textAlign: "right" }}>Demo dates</th><th style={{ textAlign: "right" }}>Real dates</th><th style={{ textAlign: "right" }}>Plan rounds</th><th style={{ textAlign: "right" }}>Interest list</th><th style={{ textAlign: "right" }}>Feedback</th><th style={{ textAlign: "right" }}>Spend</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.d} style={{ borderTop: "1px solid var(--line)" }}>

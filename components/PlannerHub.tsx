@@ -207,7 +207,7 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
       </div>
       {rec.demo ? (
         <div className="notice stack-sm">
-          <p><b>Demo:</b> these are sample plans, so they won&apos;t match every answer. <Link href="/waitlist">Join the waitlist</Link> for plans made for your date.</p>
+          <p><b>Demo:</b> these are sample plans, so they won&apos;t match every answer. <Link href="/interest">Join the interest list</Link> for plans made for your date.</p>
         </div>
       ) : round.source === "sample" && <div className="notice">These are sample plans. Real plans need an Anthropic API key on the server.</div>}
       {roundIdx > 0 && (
@@ -343,8 +343,8 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved }: { rec: DateRecord; partne
         </div>
         {rec.demo ? (
           <div className="stack-sm">
-            <p className="small">That was the demo, with sample plans. Join the waitlist to get plans made for your real date.</p>
-            <Link className="btn" href="/waitlist">Join the waitlist</Link>
+            <p className="small">That was the demo, with sample plans. Join the interest list to get plans made for your real date.</p>
+            <Link className="btn" href="/interest">Join the interest list</Link>
             <Link className="btn secondary" href="/feedback?r=planner">Send feedback</Link>
           </div>
         ) : (
