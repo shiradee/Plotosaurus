@@ -45,7 +45,7 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
           </ol>
         </section>
         <p className="muted small">Free. San Diego County, plus day trips to Orange County and LA.{!demo && <> In private testing: no invite code? <Link href="/demo">Try the demo</Link> or <Link href="/waitlist">join the waitlist</Link>.</>}</p>
-        <footer className="muted small" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>plotosaur.us by Shira Kates · © 2026 · <Link href="/feedback">Send feedback</Link></footer>
+        <footer className="muted small" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>plotosaur.us by Shira Kates · © 2026 · <Link href="/feedback">Send feedback</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/sms-terms">Text terms</Link></footer>
       </div>
     </main>
   );
