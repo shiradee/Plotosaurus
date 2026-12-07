@@ -142,7 +142,7 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false, ag
                 <label className="field">Invite code <span className="hint">Plotosaurus is in a private test. Use the code you were sent.</span>
                   <input type="text" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} autoComplete="off" autoCapitalize="none" />
                 </label>
-                <p className="small muted">No code? <button type="button" className="btn link" style={{ padding: 0, display: "inline" }} onClick={() => { setDemo(true); setError(""); }}>Try the demo</button> or <a href="/waitlist">join the waitlist</a>.</p>
+                <p className="small muted">No code? <button type="button" className="btn link" style={{ padding: 0, display: "inline" }} onClick={() => { setDemo(true); setError(""); }}>Try the demo</button> or <a href="/interest">join the interest list</a>.</p>
               </div>
             ))}
           </>

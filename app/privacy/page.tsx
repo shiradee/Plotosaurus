@@ -16,7 +16,7 @@ export default function PrivacyPage() {
           <li>What you enter to plan a date: first names, preferences, restrictions and needs, when you&apos;re free, budget and notes.</li>
           <li>Your email address, if you sign in.</li>
           <li>If you call Plottie: your phone number, the call recording and a written transcript of the call.</li>
-          <li>Feedback and waitlist forms you send.</li>
+          <li>Feedback and interest list forms you send, including whether you opted in to user research.</li>
         </ul>
 
         <h2>How we use it</h2>
