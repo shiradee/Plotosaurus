@@ -9,11 +9,13 @@ export default function KeepHandy({ plottiePhone }: { plottiePhone?: string }) {
   const [device, setDevice] = useState<Device | null>(null);
   const [installed, setInstalled] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const [iosBrowser, setIosBrowser] = useState("Safari");
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
 
   useEffect(() => {
     const ua = navigator.userAgent;
     setDevice(/iPhone|iPad|iPod/.test(ua) ? "ios" : /Android/.test(ua) ? "android" : "desktop");
+    setIosBrowser(/CriOS/.test(ua) ? "Chrome" : /FxiOS/.test(ua) ? "Firefox" : /EdgiOS/.test(ua) ? "Edge" : "Safari");
     setInstalled(window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true);
     setHidden(localStorage.getItem("plt_keep_handy_hidden") === "1");
     const onPrompt = (e: Event) => { e.preventDefault(); setPrompt(e as InstallPrompt); };
@@ -33,8 +35,10 @@ export default function KeepHandy({ plottiePhone }: { plottiePhone?: string }) {
         <div className="stack-sm">
           <p><b>Add it to your home screen</b></p>
           <ol className="small" style={{ margin: 0, paddingLeft: 20 }}>
-            <li>In Safari, tap the Share button (the square with an arrow).</li>
-            <li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+            <li>{iosBrowser === "Safari"
+              ? "Tap the Share button (the square with an arrow) at the bottom of Safari."
+              : `In ${iosBrowser}, tap the Share button (the square with an arrow) in the address bar.`}</li>
+            <li>Tap <b>Add to Home Screen</b>, then <b>Add</b>. If you don&apos;t see it, scroll down the list.</li>
           </ol>
         </div>
       )}
