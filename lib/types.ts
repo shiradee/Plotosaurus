@@ -78,6 +78,7 @@ export interface Stop {
   booking: "reserve_table" | "buy_tickets" | "book_activity" | "walk_in" | "none";
   bookingTip: string;
   mapsQuery: string;
+  travelFromPrevious?: string; // e.g. "10 min drive", "5 min walk"; empty for the first stop
 }
 
 export interface Plan {
@@ -120,4 +121,5 @@ export interface DateRecord {
   chosen?: { round: number; index: number; reveal: "full" | "hints"; shareCost?: boolean; chosenAt: string };
   ownerEmail?: string; // set once the planner signs in
   demo?: boolean; // demo date: sample plans, no Claude calls
+  voice?: { phone?: string; callId?: string; status?: "making" | "ready" | "failed" }; // made by a call to Plottie
 }

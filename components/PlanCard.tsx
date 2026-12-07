@@ -19,6 +19,7 @@ export function PlanCard({ plan, showCost = true, showBooking = true, children }
           const book = showBooking ? bookingLink(s, plan.date) : null;
           return (
             <div className="stop" key={i}>
+              {i > 0 && s.travelFromPrevious && <p className="small muted" style={{ margin: "0 0 4px" }}>{s.travelFromPrevious}</p>}
               <div className="stop-head">
                 <span className="stop-time">{s.time}</span>
                 <span>
