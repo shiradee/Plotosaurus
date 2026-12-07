@@ -7,6 +7,10 @@ import { findByToken, saveDate } from "@/lib/store";
 import { makePlans } from "@/lib/generate";
 import { kvGet, kvPut } from "@/lib/kv";
 import { newPlanCode } from "@/lib/plancode";
+import { emailForPhone } from "@/lib/phone";
+import { addUserDate, origin } from "@/lib/auth";
+import { plansEmail, sendEmail } from "@/lib/email";
+import { formatDay } from "@/lib/options";
 import { bumpStat, countPersonRound, recordSpend, spendBlock } from "@/lib/spend";
 
 export const maxDuration = 300;
@@ -43,7 +47,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ result: "Plotosaurus can't make more plans today. Tell the caller their answers can't be saved by phone right now, and to try again tomorrow or use plotosaur.us." });
   }
   const rec = voiceDate(parsed.data, { phone, callId });
+  // Callers who linked this number on My dates get the date saved to their account and the plans emailed.
+  const email = await emailForPhone(phone).catch(() => null);
+  if (email) {
+    rec.ownerEmail = email;
+    rec.voice = { ...rec.voice, recognized: true };
+  }
   await saveDate(rec);
+  if (email) await addUserDate(email, rec).catch(() => {});
+  const plansUrl = `${await origin()}/p/${rec.plannerToken}`;
   const code = await newPlanCode(rec.plannerToken);
   if (callId) await kvPut(`voicecall-${callId}`, { planId: rec.plannerToken, code });
   console.log("voice start: plans started", callId ?? "no call id");
@@ -59,6 +71,18 @@ export async function POST(req: Request) {
       }
       fresh.rounds.push(round);
       fresh.voice = { ...fresh.voice, status: "ready" };
+      if (email && round.plans.length) {
+        const { heading, text, html } = plansEmail({
+          plannerName: fresh.setup.plannerName,
+          partnerName: fresh.setup.partnerName,
+          url: plansUrl,
+          plans: round.plans.map((p) => ({
+            title: p.title, day: formatDay(p.date), when: `${p.startTime} to ${p.endTime}`, total: p.totalEstimate,
+            stops: p.stops.map((st) => ({ time: st.time, name: st.name, area: st.area, travel: st.travelFromPrevious, cost: st.costEstimate })),
+          })),
+        });
+        fresh.voice.emailed = await sendEmail({ to: email, subject: heading, text, html }).catch(() => false);
+      }
     } catch (e) {
       console.error("voice plans", e);
       fresh.voice = { ...fresh.voice, status: "failed" };

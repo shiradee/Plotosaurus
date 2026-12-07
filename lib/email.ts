@@ -33,3 +33,37 @@ ${opts.footer ? `<p style="font-size:13px;color:#4a6b6f;margin:0">${esc(opts.foo
 </div>`;
   return { text, html };
 }
+
+/** The email Plottie sends after a call: each option's schedule, plus a button to the plans. */
+export function plansEmail(opts: {
+  plannerName: string;
+  partnerName: string;
+  url: string;
+  plans: { title: string; day: string; when: string; total: string; stops: { time: string; name: string; area: string; travel?: string; cost: string }[] }[];
+}) {
+  const heading = `Your date options with ${opts.partnerName}`;
+  const intro = `Hi ${opts.plannerName}, here are the ${opts.plans.length} plans Plottie made on your call. Open them to pick one and get booking links.`;
+  const text = [
+    heading, "", intro, "",
+    ...opts.plans.flatMap((p, i) => [
+      `Option ${i + 1}: ${p.title}`, `${p.day}, ${p.when}. About ${p.total}.`,
+      ...p.stops.map((s) => `  ${s.time}  ${s.name}, ${s.area}${s.travel ? ` (${s.travel})` : ""}  ${s.cost}`), "",
+    ]),
+    `See your plans: ${opts.url}`, "",
+    "You got this email because your phone number is linked to your Plotosaurus account. You can remove it under My dates.",
+  ].join("\n");
+  const html = `<div style="font-family:Inter,Arial,sans-serif;color:#173f47;max-width:520px;margin:0 auto;padding:24px">
+<p style="font-family:Unbounded,Arial,sans-serif;font-weight:700;font-size:18px;margin:0 0 20px">plotosaurus<span style="color:#1f7a80">.</span></p>
+<h1 style="font-size:20px;margin:0 0 12px">${esc(heading)}</h1>
+<p style="font-size:16px;line-height:1.5;margin:0 0 20px">${esc(intro)}</p>
+${opts.plans.map((p, i) => `<div style="border:1px solid #d6e4e2;border-radius:12px;padding:16px;margin:0 0 16px">
+<p style="font-size:13px;color:#4a6b6f;margin:0 0 4px">Option ${i + 1}</p>
+<h2 style="font-size:17px;margin:0 0 4px">${esc(p.title)}</h2>
+<p style="font-size:14px;margin:0 0 12px">${esc(p.day)}, ${esc(p.when)} · about ${esc(p.total)}</p>
+<table style="font-size:14px;line-height:1.4;border-collapse:collapse;width:100%">${p.stops.map((s) => `<tr><td style="padding:4px 12px 4px 0;white-space:nowrap;vertical-align:top;color:#4a6b6f">${esc(s.time)}</td><td style="padding:4px 0;vertical-align:top"><b>${esc(s.name)}</b>, ${esc(s.area)}${s.travel ? `<br><span style="color:#4a6b6f">${esc(s.travel)}</span>` : ""}</td><td style="padding:4px 0 4px 12px;white-space:nowrap;vertical-align:top">${esc(s.cost)}</td></tr>`).join("")}</table>
+</div>`).join("\n")}
+<p style="margin:8px 0 20px"><a href="${esc(opts.url)}" style="display:inline-block;background:#1f7a80;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:99px">See your plans</a></p>
+<p style="font-size:13px;color:#4a6b6f;margin:0">You got this email because your phone number is linked to your Plotosaurus account. You can remove it under My dates.</p>
+</div>`;
+  return { heading, text, html };
+}
