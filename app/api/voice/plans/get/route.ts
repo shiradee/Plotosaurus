@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       status: "ready",
       emailed: !!rec.voice.emailed,
-      result: `Present option 1 only, in 3 or 4 sentences: the time span, each stop by name with travel time between stops, and the total. For meals, say the estimate assumes a shared appetizer and an entree and a drink each. Offer the next option only when the caller asks. This caller is recognized by their phone number. ${rec.voice.emailed ? "All 3 options, with booking links, were emailed to the address on their Plotosaurus account and saved under My dates." : "Their options are saved under My dates on plotosaur dot u s."} When the caller picks one, or the call is ending, tell them that. Never read a web address or an email address.`,
+      result: `Present option 1 only, in 3 or 4 sentences: the time span, each stop by name with travel time between stops, and the total. For meals, say the estimate assumes a shared appetizer and an entree and a drink each. Offer the next option only when the caller asks. This caller is recognized by their phone number. When the caller picks one, or the call is ending, say: \"${rec.voice.emailed ? "An email with all three options and booking links should be waiting for you. They're also saved under My dates on plotosaur dot u s." : "All three options are saved under My dates on plotosaur dot u s."}\" Never say you can't email or text them. Never read a web address or an email address.`,
       options: round.plans.map((p, i) => spoken(p, i + 1)),
     });
   }
