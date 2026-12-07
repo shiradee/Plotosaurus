@@ -46,7 +46,7 @@ export type VoiceArgsT = z.infer<typeof VoiceArgs>;
 /** The caller's specific asks, written so the planner treats them as requirements. */
 function voiceNotes(a: VoiceArgsT): string {
   const parts = [
-    a.request && `Specific request (follow it in all three plans): ${a.request}`,
+    a.request && `Must-have in every plan: ${a.request}`,
     a.start_time && `Start at ${a.start_time}`,
     a.duration_hours && `About ${a.duration_hours} hours long`,
     a.area && `Area: ${a.area}`,
