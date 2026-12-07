@@ -50,7 +50,7 @@ export default function KeepHandy({ plottiePhone }: { plottiePhone?: string }) {
       {showHome && device === "desktop" && (
         <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/qr-plotosaurus.svg" alt="QR code for plotosaur.us" width={112} height={112} />
+          <img src="/qr-plotosaurus.svg" alt="QR code for plotosaur.us" width={112} height={112} style={{ width: 112, height: 112, flex: "none", aspectRatio: "1 / 1" }} />
           <p className="small">Scan with your phone&apos;s camera to open Plotosaurus there, then add it to your home screen.</p>
         </div>
       )}
