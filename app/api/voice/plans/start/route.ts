@@ -5,6 +5,7 @@ import { verifyRetell } from "@/lib/retell";
 import { VoiceArgs, voiceDate } from "@/lib/voice";
 import { findByToken, saveDate } from "@/lib/store";
 import { makePlans } from "@/lib/generate";
+import { kvGet, kvPut } from "@/lib/kv";
 import { bumpStat, countPersonRound, recordSpend, spendBlock } from "@/lib/spend";
 
 export const maxDuration = 300;
@@ -16,17 +17,30 @@ export async function POST(req: Request) {
   try { body = JSON.parse(raw); } catch {}
   const parsed = VoiceArgs.safeParse(body.args ?? body);
   if (!parsed.success) {
+    console.warn("voice start: invalid args", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
     const missing = [...new Set(parsed.error.issues.map((i) => String(i.path[0])))].join(", ");
     return NextResponse.json({ result: `Some details are missing or unclear: ${missing}. Ask the caller for them, then try again.` });
   }
   const phone = body.call?.from_number;
+  const callId = body.call?.call_id;
+  // Retell may repeat a tool call (for example when its model stream restarts). One call makes one date.
+  const already = callId ? await kvGet<{ planId: string }>(`voicecall-${callId}`) : null;
+  if (already) {
+    console.log("voice start: repeat call, reusing plan", callId);
+    return NextResponse.json({
+      result: `Plans are already being made for this call. Do not call start_date_plans again. Call get_date_options with plan_id "${already.planId}".`,
+      plan_id: already.planId,
+    });
+  }
   const who = `voice:${phone ?? body.call?.call_id ?? "web"}`;
   const block = await spendBlock(who);
   if (block) {
     return NextResponse.json({ result: "Plotosaurus can't make more plans today. Tell the caller their answers can't be saved by phone right now, and to try again tomorrow or use plotosaur.us." });
   }
-  const rec = voiceDate(parsed.data, { phone, callId: body.call?.call_id });
+  const rec = voiceDate(parsed.data, { phone, callId });
   await saveDate(rec);
+  if (callId) await kvPut(`voicecall-${callId}`, { planId: rec.plannerToken });
+  console.log("voice start: plans started", callId ?? "no call id");
   await bumpStat("realDates").catch(() => {});
 
   after(async () => {
@@ -47,7 +61,7 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json({
-    result: "Plans are being made. They take about 20 seconds. While you wait, ask the caller one short, friendly question, then call get_date_options with this plan_id.",
+    result: `Plans are being made. They take about 20 seconds. While you wait, ask the caller one short, friendly question, then call get_date_options with plan_id "${rec.plannerToken}".`,
     plan_id: rec.plannerToken,
   });
 }

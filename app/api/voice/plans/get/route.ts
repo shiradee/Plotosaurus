@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { verifyRetell } from "@/lib/retell";
 import { findByToken } from "@/lib/store";
+import { kvGet } from "@/lib/kv";
 import { spoken } from "@/lib/voice";
 import { origin } from "@/lib/auth";
 
@@ -9,9 +10,15 @@ export async function POST(req: Request) {
   const raw = await req.text();
   if (!verifyRetell(raw, req.headers.get("x-retell-signature"))) return NextResponse.json({ error: "Not authorized" }, { status: 401 });
   let planId = "";
-  try { const b = JSON.parse(raw); planId = String(b?.args?.plan_id ?? b?.plan_id ?? ""); } catch {}
-  const rec = planId ? await findByToken(planId, "planner") : null;
-  if (!rec) return NextResponse.json({ result: "No plan found with that plan_id." });
+  let callId = "";
+  try { const b = JSON.parse(raw); planId = String(b?.args?.plan_id ?? b?.plan_id ?? ""); callId = String(b?.call?.call_id ?? ""); } catch {}
+  let rec = planId ? await findByToken(planId, "planner") : null;
+  // If the agent lost or invented the plan_id, fall back to the plan started on this call.
+  if (!rec && callId) {
+    const started = await kvGet<{ planId: string }>(`voicecall-${callId}`);
+    if (started) rec = await findByToken(started.planId, "planner");
+  }
+  if (!rec) return NextResponse.json({ result: "No plans have been started on this call yet. Call start_date_plans first." });
   if (rec.voice?.status === "failed") {
     return NextResponse.json({ status: "failed", result: "Making plans failed. Apologize, and offer to text the caller a link to try again on the web." });
   }
