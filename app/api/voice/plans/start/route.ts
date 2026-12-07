@@ -6,6 +6,7 @@ import { VoiceArgs, voiceDate } from "@/lib/voice";
 import { findByToken, saveDate } from "@/lib/store";
 import { makePlans } from "@/lib/generate";
 import { kvGet, kvPut } from "@/lib/kv";
+import { newPlanCode } from "@/lib/plancode";
 import { bumpStat, countPersonRound, recordSpend, spendBlock } from "@/lib/spend";
 
 export const maxDuration = 300;
@@ -43,7 +44,8 @@ export async function POST(req: Request) {
   }
   const rec = voiceDate(parsed.data, { phone, callId });
   await saveDate(rec);
-  if (callId) await kvPut(`voicecall-${callId}`, { planId: rec.plannerToken });
+  const code = await newPlanCode(rec.plannerToken);
+  if (callId) await kvPut(`voicecall-${callId}`, { planId: rec.plannerToken, code });
   console.log("voice start: plans started", callId ?? "no call id");
   await bumpStat("realDates").catch(() => {});
 
