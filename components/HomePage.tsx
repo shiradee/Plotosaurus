@@ -33,7 +33,7 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
               </span>
               <span className="way-text">
                 <b>Step by step</b>
-                <span>Answer a few questions. Best if your date will add their own preferences.</span>
+                <span>Answer a few questions. Best when your date has preferences to add.</span>
               </span>
             </Link>
             {tel && (
