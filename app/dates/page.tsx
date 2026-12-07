@@ -3,6 +3,8 @@ import { Wordmark } from "@/components/Brand";
 import DeviceDates from "@/components/DeviceDates";
 import SignInForm from "@/components/SignInForm";
 import SignOutButton from "@/components/SignOutButton";
+import TabBar from "@/components/TabBar";
+import FavoriteButton from "@/components/FavoriteButton";
 import PhoneLink from "@/components/PhoneLink";
 import { phoneForEmail, showPhone } from "@/lib/phone";
 import { currentEmail, getUserDates } from "@/lib/auth";
@@ -26,49 +28,68 @@ function statusText(rec: DateRecord) {
   return "Ready to make plans";
 }
 
-export default async function MyDates() {
+export default async function MyDates({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
+  const favOnly = (await searchParams).show === "favorites";
   const email = await currentEmail();
   const list = email ? await getUserDates(email) : [];
   const phone = email ? await phoneForEmail(email) : null;
   const recs = (await Promise.all(list.map((d) => findByToken(d.token, "planner").catch(() => null)))).filter((r): r is DateRecord => !!r);
+  const shown = favOnly ? recs.filter((r) => r.favorite) : recs;
 
   return (
-    <main className="shell">
+    <main className="shell has-tabs">
       <header className="topbar"><Wordmark />{email && <SignOutButton />}</header>
       <div className="stack" style={{ gap: 24 }}>
         <div className="stack-sm">
           <h1>My dates</h1>
           {email && <p className="muted">Signed in as {email}</p>}
         </div>
-        <Link href="/plan/new" className="btn">Plan a new date</Link>
 
         {email ? (
-          recs.length ? (
-            <div className="choices">
-              {recs.map((r) => (
-                <Link key={r.plannerToken} href={`/p/${r.plannerToken}`} className="choice" style={{ textDecoration: "none" }}>
-                  <span><b>Date with {r.setup.partnerName}</b><span>{statusText(r)}</span></span>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <p className="muted">You haven&apos;t planned any dates yet.</p>
-          )
+          <div className="stack-sm">
+            {recs.length > 0 && (
+              <div className="filter" role="group" aria-label="Show">
+                <Link href="/dates" aria-current={!favOnly}>All</Link>
+                <Link href="/dates?show=favorites" aria-current={favOnly}>Favorites</Link>
+              </div>
+            )}
+            {shown.length ? (
+              <div className="choices">
+                {shown.map((r) => {
+                  const chosen = r.chosen ? r.rounds[r.chosen.round]?.plans[r.chosen.index] : undefined;
+                  const label = chosen ? chosen.title : `Date with ${r.setup.partnerName}`;
+                  return (
+                    <div key={r.plannerToken} className="date-row">
+                      <div className="choice" style={{ display: "grid", gap: 4 }}>
+                        <Link href={`/p/${r.plannerToken}`} style={{ textDecoration: "none", color: "inherit" }}>
+                          <span><b>{label}</b><span>{chosen ? `With ${r.setup.partnerName}. ` : ""}{statusText(r)}</span></span>
+                        </Link>
+                        {chosen && <Link href={`/plan/new?again=${r.plannerToken}`} className="small" style={{ fontWeight: 600 }}>Plan this again</Link>}
+                      </div>
+                      <FavoriteButton token={r.plannerToken} initial={!!r.favorite} label={label} />
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="muted">{favOnly ? "No favorites yet. Tap the star next to a date to save it here." : "You haven\u2019t planned any dates yet."}</p>
+            )}
+            {recs.length > 0 && !favOnly && <p className="muted small">Star a date to find it again. &ldquo;Plan this again&rdquo; starts a new date with the same places, and you pick the day.</p>}
+          </div>
         ) : (
           <div className="card stack">
             <div className="stack-sm">
               <h2>Sign in to see your dates on any device</h2>
-              <p className="muted small">We&apos;ll email you a sign-in link. No password needed.</p>
+              <p className="muted small">We&apos;ll email you a sign-in link. No password needed. Signing in also lets you save favorites.</p>
             </div>
             <SignInForm />
           </div>
         )}
 
-        {email && <PhoneLink initial={phone ? showPhone(phone) : null} plottieNumber={process.env.PLOTTIE_PHONE || undefined} />}
-
         <DeviceDates exclude={recs.map((r) => r.plannerToken)} heading={email ? "Also on this device" : "On this device"} />
         <p className="muted small"><Link href="/feedback?r=planner">Send feedback</Link></p>
       </div>
+      <TabBar active="mine" />
     </main>
   );
 }

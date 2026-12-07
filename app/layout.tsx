@@ -8,7 +8,8 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://plotosaur.us"),
   title: "Plotosaurus",
   description,
-  icons: { icon: "/plottie.svg" },
+  icons: { icon: "/plottie.svg", apple: "/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "Plotosaurus", statusBarStyle: "default" },
   openGraph: { type: "website", siteName: "Plotosaurus", title: "Plotosaurus: plan a date in San Diego", description, url: "/", images: [ogImage] },
   twitter: { card: "summary_large_image", title: "Plotosaurus: plan a date in San Diego", description, images: [ogImage.url] },
 };

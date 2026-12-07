@@ -122,4 +122,5 @@ export interface DateRecord {
   ownerEmail?: string; // set once the planner signs in
   demo?: boolean; // demo date: sample plans, no Claude calls
   voice?: { phone?: string; callId?: string; status?: "making" | "ready" | "failed"; recognized?: boolean; emailed?: boolean }; // made by a call to Plottie
+  favorite?: boolean; // starred by the planner on My dates
 }
