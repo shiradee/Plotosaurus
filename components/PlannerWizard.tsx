@@ -6,6 +6,9 @@ import { DEADLINES, DISTANCES, FAMILIARITY, PAYERS, REGIONS, SETTINGS } from "@/
 import { Wordmark } from "./Brand";
 import { BUDGET_PRESETS, SPLURGE_PRESETS, Availability, ChoiceList, MoneyInput, PreferencesFields, Progress, RestrictionsFields, emptyAnswers } from "./Fields";
 
+/** Prefill for "Plan this again": the earlier date's answers, with no day picked yet. */
+export interface AgainStart { title: string; setup: PlannerSetup; answers: PersonAnswers; budgetGuess?: number }
+
 type StepId = "names" | "familiarity" | "input" | "payment" | "where" | "prefs" | "restrictions" | "budget" | "send";
 
 const initialSetup: PlannerSetup = {
@@ -27,11 +30,11 @@ const initialSetup: PlannerSetup = {
   deadlineHours: 24,
 };
 
-export default function PlannerWizard({ needsInviteCode, startInDemo = false }: { needsInviteCode: boolean; startInDemo?: boolean }) {
+export default function PlannerWizard({ needsInviteCode, startInDemo = false, again }: { needsInviteCode: boolean; startInDemo?: boolean; again?: AgainStart }) {
   const router = useRouter();
-  const [setup, setSetupState] = useState<PlannerSetup>(initialSetup);
-  const [answers, setAnswersState] = useState<PersonAnswers>(emptyAnswers());
-  const [budgetGuess, setBudgetGuess] = useState<number | undefined>();
+  const [setup, setSetupState] = useState<PlannerSetup>(again?.setup ?? initialSetup);
+  const [answers, setAnswersState] = useState<PersonAnswers>(again?.answers ?? emptyAnswers());
+  const [budgetGuess, setBudgetGuess] = useState<number | undefined>(again?.budgetGuess);
   const [inviteCode, setInviteCode] = useState("");
   const [demo, setDemo] = useState(startInDemo);
   const [i, setI] = useState(0);
@@ -116,6 +119,12 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
       <div className="stack" style={{ gap: 24 }}>
         {step === "names" && (
           <>
+            {again && (
+              <div className="notice stack-sm">
+                <p><b>Same places, new day?</b></p>
+                <p className="small">We filled in your answers from &ldquo;{again.title}&rdquo;. Pick a new day on the When and where step, and change anything else, like who the date is with.</p>
+              </div>
+            )}
             <h1>Who&apos;s the date with?</h1>
             <label className="field">Your first name
               <input type="text" value={setup.plannerName} maxLength={40} autoComplete="given-name" onChange={(e) => set({ plannerName: e.target.value })} />

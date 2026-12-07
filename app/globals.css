@@ -195,3 +195,16 @@ details.tooltip ol { margin: 8px 0 0; padding-left: 20px; }
 @media (prefers-reduced-motion: reduce) {
   .surf-rider, .surf-waves { animation: none; }
 }
+
+/* Bottom tabs: Plan a date and My dates. */
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; background: #fff; border-top: 1px solid var(--line-2); padding: 6px 0 calc(6px + env(safe-area-inset-bottom)); }
+.tabbar a { flex: 0 1 260px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; color: var(--muted); font-size: 12px; font-weight: 500; text-decoration: none; }
+.tabbar a[aria-current=page] { color: var(--teal); font-weight: 700; }
+.shell.has-tabs { padding-bottom: 110px; }
+.date-row { display: flex; gap: 8px; align-items: flex-start; }
+.date-row .choice { flex: 1; }
+.star { width: 44px; height: 44px; flex: none; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; border-radius: 12px; }
+.star[aria-pressed=true] svg { fill: var(--tangerine); stroke: #c2410c; }
+.filter { display: flex; gap: 8px; }
+.filter a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.filter a[aria-current=true] { background: var(--ink); color: #fff; border-color: var(--ink); }

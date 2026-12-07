@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/Brand";
 import TrackVisit from "@/components/TrackVisit";
+import TabBar from "@/components/TabBar";
+import KeepHandy from "@/components/KeepHandy";
 
 export default function HomePage({ demo = false }: { demo?: boolean }) {
   const start = demo ? "/plan/new?demo=1" : "/plan/new";
+  const phone = demo ? "" : (process.env.PLOTTIE_PHONE ?? "").trim();
+  const tel = phone.replace(/[^\d+]/g, "");
   return (
-    <main className="shell">
+    <main className="shell has-tabs">
       <TrackVisit page={demo ? "demo" : "home"} />
-      <header className="topbar"><Wordmark href={null} /><Link href="/dates" className="small">My dates</Link></header>
+      <header className="topbar"><Wordmark href={null} /></header>
       <div className="stack" style={{ gap: 24 }}>
         <div className="scene" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -21,20 +25,33 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
           <p className="lede">Get three plans with real places and booking links.</p>
         </div>
 
-        <div className="choices">
-          <Link href={start} className="choice" style={{ textDecoration: "none" }}>
-            <span>
-              <b><span aria-hidden="true" style={{ display: "inline", marginRight: 6 }}>❤️</span>Romance</b>
-              <span>You plan. Your date can add preferences.</span>
-            </span>
-          </Link>
-          <div className="choice" aria-disabled="true" style={{ opacity: 0.55 }}>
-            <span>
-              <b><span aria-hidden="true" style={{ display: "inline", marginRight: 6 }}>🧑‍🤝‍🧑</span>Friends &amp; family</b>
-              <span>Coming soon</span>
-            </span>
+        <div className="stack-sm">
+          <h2>How do you want to plan?</h2>
+          <div className="choices">
+            <Link href={start} className="choice" style={{ textDecoration: "none" }}>
+              <span>
+                <b>Step by step</b>
+                <span>Answer a few questions. Your date can add their own preferences.</span>
+              </span>
+            </Link>
+            {tel && (
+              <a href={`tel:${tel}`} className="choice" style={{ textDecoration: "none" }}>
+                <span>
+                  <b>Call Plottie: {phone}</b>
+                  <span>Talk it through on the phone in about 5 minutes. Works best when you know when the date is. Plottie is an AI.</span>
+                </span>
+              </a>
+            )}
+            <div className="choice" aria-disabled="true" style={{ opacity: 0.55 }}>
+              <span>
+                <b>Friends &amp; family plans</b>
+                <span>Coming soon</span>
+              </span>
+            </div>
           </div>
         </div>
+
+        <KeepHandy plottiePhone={tel ? phone : undefined} />
 
         <section className="stack-sm">
           <h3>How it works</h3>
@@ -47,6 +64,7 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
         <p className="muted small">Free. San Diego County, plus day trips to Orange County and LA.{!demo && <> In private testing: no invite code? <Link href="/demo">Try the demo</Link> or <Link href="/waitlist">join the waitlist</Link>.</>}</p>
         <footer className="muted small" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>plotosaur.us by Shira Kates · © 2026 · <Link href="/feedback">Send feedback</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/sms-terms">Text terms</Link></footer>
       </div>
+      <TabBar active="plan" planHref={demo ? "/demo" : "/"} />
     </main>
   );
 }
