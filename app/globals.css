@@ -208,3 +208,17 @@ details.tooltip ol { margin: 8px 0 0; padding-left: 20px; }
 .filter { display: flex; gap: 8px; }
 .filter a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 99px; font-size: 14px; font-weight: 600; text-decoration: none; background: #fff; color: var(--ink); border: 1px solid var(--line); }
 .filter a[aria-current=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+/* Plan a date: ways to plan */
+.ways { display: grid; gap: 12px; }
+.way { display: flex; gap: 14px; align-items: center; background: #fff; color: var(--ink, #173F47); border: 1px solid #C9E2DD; border-radius: 16px; padding: 16px; min-height: 44px; text-decoration: none; }
+.way:hover { border-color: #1F7A80; color: var(--ink, #173F47); }
+.way-icon { width: 44px; height: 44px; flex: none; border-radius: 99px; background: #F1FBE3; color: #1F7A80; display: flex; align-items: center; justify-content: center; }
+.way-text { display: flex; flex-direction: column; gap: 3px; }
+.way-text b { font-size: 16px; font-weight: 600; }
+.way-text span { font-size: 14px; line-height: 1.4; color: #4A6B6F; }
+.way.primary { background: #1F7A80; border-color: #1F7A80; color: #fff; }
+.way.primary:hover { background: #165E63; color: #fff; }
+.way.primary .way-icon { background: rgba(255,255,255,.16); color: #fff; }
+.way.primary .way-text span { color: rgba(255,255,255,.9); }
+.way:focus-visible { outline: 3px solid #173F47; outline-offset: 2px; }
