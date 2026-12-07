@@ -28,7 +28,7 @@ export async function POST(req: Request) {
   if (already) {
     console.log("voice start: repeat call, reusing plan", callId);
     return NextResponse.json({
-      result: "Plans are already being made for this call. Do not call start_date_plans again. Call get_date_options with this plan_id.",
+      result: `Plans are already being made for this call. Do not call start_date_plans again. Call get_date_options with plan_id "${already.planId}".`,
       plan_id: already.planId,
     });
   }
@@ -61,7 +61,7 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json({
-    result: "Plans are being made. They take about 20 seconds. While you wait, ask the caller one short, friendly question, then call get_date_options with this plan_id.",
+    result: `Plans are being made. They take about 20 seconds. While you wait, ask the caller one short, friendly question, then call get_date_options with plan_id "${rec.plannerToken}".`,
     plan_id: rec.plannerToken,
   });
 }
