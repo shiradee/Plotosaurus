@@ -33,11 +33,27 @@ export const VoiceArgs = z.object({
   access: list,
   food: list,
   notes: z.string().max(500).catch(""),
+  request: z.string().max(300).catch(""),
+  start_time: z.string().max(20).catch(""),
+  duration_hours: z.coerce.number().min(0).max(24).optional().catch(undefined),
+  area: z.string().max(80).catch(""),
   budget: z.coerce.number().min(0).max(1000000),
   over_budget_max: z.coerce.number().min(0).max(1000000).optional().catch(undefined),
   over_budget_no_limit: z.boolean().optional().catch(undefined),
 });
 export type VoiceArgsT = z.infer<typeof VoiceArgs>;
+
+/** The caller's specific asks, written so the planner treats them as requirements. */
+function voiceNotes(a: VoiceArgsT): string {
+  const parts = [
+    a.request && `Specific request (follow it in all three plans): ${a.request}`,
+    a.start_time && `Start at ${a.start_time}`,
+    a.duration_hours && `About ${a.duration_hours} hours long`,
+    a.area && `Area: ${a.area}`,
+    a.notes,
+  ].filter(Boolean);
+  return parts.join(". ").slice(0, 500);
+}
 
 export function voiceDate(a: VoiceArgsT, call: { phone?: string; callId?: string }): DateRecord {
   const theyPay = a.payer === "them";
@@ -57,7 +73,7 @@ export function voiceDate(a: VoiceArgsT, call: { phone?: string; callId?: string
     planner: {
       scales: { energy: a.relaxed_to_active, risk: a.familiar_to_daring, noise: a.quiet_to_lively, venue: a.casual_to_fancy, flavor: a.classic_to_unusual },
       outfit: a.outfit, playLevel: a.play_level, alcohol: a.alcohol, cannabis: a.cannabis,
-      avoid: a.avoid, access: a.access, food: a.food, notes: a.notes, availability: a.dates,
+      avoid: a.avoid, access: a.access, food: a.food, notes: voiceNotes(a), availability: a.dates,
       budget: theyPay ? undefined : a.budget,
     },
     plannerBudgetGuess: theyPay ? a.budget : undefined,
