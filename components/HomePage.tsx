@@ -22,7 +22,7 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
         </div>
         <div className="stack-sm" style={{ textAlign: "center" }}>
           <h1>Plan a date in San Diego</h1>
-          <p className="lede">Pick how you want to plan. Each way gives you 3 plans with real places and booking links.</p>
+          <p className="lede">Pick how you want to plan. Plottie gives you 3 plans with real places and booking links.</p>
         </div>
 
         <div className="stack-sm">
