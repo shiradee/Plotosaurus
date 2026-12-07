@@ -7,6 +7,7 @@ import type { DateRecord, Plan, Round } from "./types";
 import { combine, type Combined } from "./merge";
 import { costUsd, planModel } from "./spend";
 import { FAMILIARITY, OUTFITS, PLAY_LEVELS, REGIONS, SCALES, formatDay } from "./options";
+import { sunTimes } from "./sun";
 
 const StopSchema = z.object({
   time: z.string().describe('Start time like "6:30 PM"'),
@@ -54,7 +55,9 @@ Rules:
 - Relationship stage sets the shape: early dates favor public, talking-friendly places and an easy end time. Couples who know each other well get more novelty.
 - Play level: Off means empty playPrompt. A little = one light prompt per stop. Playful = a prompt per stop plus one small game. All in = a theme or challenge across the whole date.
 - Write in plain, descriptive language. No marketing tone, no puns in titles, no exclamation marks.
-- Use only dates and times of day from the availability list. Daytime means 9 AM to 5 PM, evening means 5 PM to 11 PM.`;
+- Use only dates and times of day from the availability list. Daytime means 9 AM to 5 PM, evening means 5 PM to 11 PM.
+- Restaurant cost estimates assume one shared appetizer, two entrees and two drinks (one each), with tax and tip. If alcohol is off, count non-alcoholic drinks.
+- Each availability line gives the sunset time for that day. Time any sunset stop to start 20 to 30 minutes before it, and don't plan outdoor views after dark.`;
 
 function describe(rec: DateRecord, c: Combined): string {
   const s = rec.setup;
@@ -63,7 +66,7 @@ function describe(rec: DateRecord, c: Combined): string {
   const outfit = OUTFITS.find((o) => o.value === c.outfit)?.label;
   const scaleLines = SCALES.map((sc) => `- ${sc.label} (${sc.left} 1 → ${sc.right} 5): ${c.scales[sc.key]}`).join("\n");
   const regions = s.regions.map((r) => REGIONS.find((x) => x.value === r)?.label).join(", ") || "No preference";
-  const slots = c.slots.map((sl) => `- ${formatDay(sl.date)} (${sl.date}), ${sl.time}`).join("\n");
+  const slots = c.slots.map((sl) => `- ${formatDay(sl.date)} (${sl.date}), ${sl.time} (sunset ${sunTimes(sl.date).sunset})`).join("\n");
   const settingText = { out: "Going out", home: "Staying in at home", either: "Either going out or staying in; at least one plan should stay in" }[s.setting];
 
   return `Date details
