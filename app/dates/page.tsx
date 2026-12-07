@@ -3,6 +3,8 @@ import { Wordmark } from "@/components/Brand";
 import DeviceDates from "@/components/DeviceDates";
 import SignInForm from "@/components/SignInForm";
 import SignOutButton from "@/components/SignOutButton";
+import PhoneLink from "@/components/PhoneLink";
+import { phoneForEmail, showPhone } from "@/lib/phone";
 import { currentEmail, getUserDates } from "@/lib/auth";
 import { findByToken } from "@/lib/store";
 import { effectiveStatus } from "@/lib/merge";
@@ -27,6 +29,7 @@ function statusText(rec: DateRecord) {
 export default async function MyDates() {
   const email = await currentEmail();
   const list = email ? await getUserDates(email) : [];
+  const phone = email ? await phoneForEmail(email) : null;
   const recs = (await Promise.all(list.map((d) => findByToken(d.token, "planner").catch(() => null)))).filter((r): r is DateRecord => !!r);
 
   return (
@@ -60,6 +63,8 @@ export default async function MyDates() {
             <SignInForm />
           </div>
         )}
+
+        {email && <PhoneLink initial={phone ? showPhone(phone) : null} plottieNumber={process.env.PLOTTIE_PHONE || undefined} />}
 
         <DeviceDates exclude={recs.map((r) => r.plannerToken)} heading={email ? "Also on this device" : "On this device"} />
         <p className="muted small"><Link href="/feedback?r=planner">Send feedback</Link></p>

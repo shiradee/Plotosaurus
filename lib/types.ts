@@ -121,5 +121,5 @@ export interface DateRecord {
   chosen?: { round: number; index: number; reveal: "full" | "hints"; shareCost?: boolean; chosenAt: string };
   ownerEmail?: string; // set once the planner signs in
   demo?: boolean; // demo date: sample plans, no Claude calls
-  voice?: { phone?: string; callId?: string; status?: "making" | "ready" | "failed" }; // made by a call to Plottie
+  voice?: { phone?: string; callId?: string; status?: "making" | "ready" | "failed"; recognized?: boolean; emailed?: boolean }; // made by a call to Plottie
 }
