@@ -15,7 +15,11 @@ export async function POST(req: Request) {
   if (!verifyRetell(raw, req.headers.get("x-retell-signature"))) return NextResponse.json({ error: "Not authorized" }, { status: 401 });
   let body: { args?: unknown; call?: { call_id?: string; from_number?: string } } = {};
   try { body = JSON.parse(raw); } catch {}
-  const parsed = VoiceArgs.safeParse(body.args ?? body);
+  // Retell normally sends { name, args, call }. Accept args as an object or a JSON string, or args-only payloads.
+  let args: unknown = body.args ?? body;
+  if (typeof args === "string") { try { args = JSON.parse(args); } catch {} }
+  console.log("voice start: received keys", Object.keys(body).join(","), "| arg keys", args && typeof args === "object" ? Object.keys(args).join(",") : typeof args);
+  const parsed = VoiceArgs.safeParse(args);
   if (!parsed.success) {
     console.warn("voice start: invalid args", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
     const missing = [...new Set(parsed.error.issues.map((i) => String(i.path[0])))].join(", ");
