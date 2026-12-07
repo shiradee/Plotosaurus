@@ -43,12 +43,12 @@ export default function HomePage({ demo = false }: { demo?: boolean }) {
                 </span>
                 <span className="way-text">
                   <b>Call Plottie</b>
-                  <span>{phone}. Talk it through on the phone in about 5 minutes.</span>
+                  <span>{phone}. Takes 5 minutes. Best when you have a day and time in mind.</span>
                 </span>
               </a>
             )}
           </div>
-          {tel && <p className="muted small" style={{ textAlign: "center", margin: 0 }}>Plottie is an AI. Calling works best when you know when the date is.</p>}
+          {tel && <p className="muted small" style={{ textAlign: "center", margin: 0 }}>Plottie is an AI and can make mistakes.</p>}
         </div>
 
         <section className="stack-sm">
