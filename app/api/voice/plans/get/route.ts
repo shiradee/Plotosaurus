@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 import { verifyRetell } from "@/lib/retell";
 import { findByToken } from "@/lib/store";
 import { kvGet } from "@/lib/kv";
+import { newPlanCode, sayCode } from "@/lib/plancode";
 import { spoken } from "@/lib/voice";
-import { origin } from "@/lib/auth";
 
 export async function POST(req: Request) {
   const raw = await req.text();
@@ -29,10 +29,12 @@ export async function POST(req: Request) {
   }
   const round = rec.rounds.at(-1);
   if (!round) return NextResponse.json({ status: "not_ready", result: "Not ready yet. Say one short line, like \"Almost there\", wait for the caller if they speak, then call get_date_options again. Don't ask new questions." });
+  const started = callId ? await kvGet<{ planId: string; code?: string }>(`voicecall-${callId}`) : null;
+  const code = started?.planId === rec.plannerToken && started.code ? started.code : await newPlanCode(rec.plannerToken);
   return NextResponse.json({
     status: "ready",
-    result: "Present option 1 only, in 3 or 4 sentences: the time span, each stop by name with travel time between stops, and the total. For meals, say the estimate assumes a shared appetizer and an entree and a drink each. Offer the next option only when the caller asks.",
-    link: `${await origin()}/p/${rec.plannerToken}`,
+    plan_code: sayCode(code),
+    result: `Present option 1 only, in 3 or 4 sentences: the time span, each stop by name with travel time between stops, and the total. For meals, say the estimate assumes a shared appetizer and an entree and a drink each. Offer the next option only when the caller asks. When the caller picks one, or the call is ending, never read a web address. Instead say: \"To see your plan with booking links, go to plotosaur dot u s slash code and enter ${sayCode(code)}.\" Say the code slowly, then repeat it once.`,
     options: round.plans.map((p, i) => spoken(p, i + 1)),
   });
 }
