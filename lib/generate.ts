@@ -56,6 +56,7 @@ Rules:
 - Play level: Off means empty playPrompt. A little = one light prompt per stop. Playful = a prompt per stop plus one small game. All in = a theme or challenge across the whole date.
 - Write in plain, descriptive language. No marketing tone, no puns in titles, no exclamation marks.
 - Use only dates and times of day from the availability list. Daytime means 9 AM to 5 PM, evening means 5 PM to 11 PM.
+- Restaurant cost estimates assume one shared appetizer, two entrees and two drinks (one each), with tax and tip. If alcohol is off, count non-alcoholic drinks.
 - Each availability line gives the sunset time for that day. Time any sunset stop to start 20 to 30 minutes before it, and don't plan outdoor views after dark.`;
 
 function describe(rec: DateRecord, c: Combined): string {
