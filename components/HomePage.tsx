@@ -6,7 +6,7 @@ import KeepHandy from "@/components/KeepHandy";
 
 export default function HomePage({ demo = false }: { demo?: boolean }) {
   const start = demo ? "/plan/new?demo=1" : "/plan/new";
-  const phone = demo ? "" : (process.env.PLOTTIE_PHONE ?? "").trim();
+  const phone = (process.env.PLOTTIE_PHONE ?? "").trim();
   const tel = phone.replace(/[^\d+]/g, "");
   return (
     <main className="shell has-tabs">
