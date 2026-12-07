@@ -52,11 +52,13 @@ Rules:
 - Stay within the budget for two. If an over-budget maximum is given, exactly one plan may go over (up to that maximum) and must set isOverBudget with a reason. The other plans stay in budget.
 - If the over-budget option has no limit, exactly one plan should be a true once-in-a-lifetime splurge: private charters, helicopter or yacht time, private chefs, chef's counters, suites, or exclusive experiences. Use only real, bookable services in the area, give an honest cost estimate, and set isOverBudget with what the money buys. The other two plans stay in budget.
 - Large budgets ($1,000 or more) should feel noticeably special: premium seats, tasting menus, private guides, spa time, or a luxury hotel stay.
-- Make the three plans clearly different from each other (for example: one active, one food-focused, one unusual or stay-in).
+- Make the three plans clearly different from each other (for example: one active, one food-focused, one unusual or stay-in), unless the notes make a specific request.
+- A specific request in the notes (an activity, a start time, a length, an area) overrides these defaults. All three plans must follow it and vary only within it, for example three different sunset cocktail spots. Don't add meals or stops the person didn't ask for.
 - Relationship stage sets the shape: early dates favor public, talking-friendly places and an easy end time. Couples who know each other well get more novelty.
 - Play level: Off means empty playPrompt. A little = one light prompt per stop. Playful = a prompt per stop plus one small game. All in = a theme or challenge across the whole date.
 - Write in plain, descriptive language. No marketing tone, no puns in titles, no exclamation marks.
-- Use only dates and times of day from the availability list. Daytime means 9 AM to 5 PM, evening means 5 PM to 11 PM.
+- Use only dates and times of day from the availability list. Daytime means 9 AM to 5 PM, evening means 5 PM to 11 PM. An exact start time or length in the notes overrides these windows.
+- Every stop must be open at its planned time on that day of the week. Many coffee shops and cafes close by mid-afternoon; don't plan one after 3 PM unless you're confident of its hours. If you're not sure of a place's hours, pick another place, or add "Check hours before you go" to bookingTip.
 - Restaurant cost estimates assume one shared appetizer, two entrees and two drinks (one each), with tax and tip. If alcohol is off, count non-alcoholic drinks.
 - Each availability line gives the sunset time for that day. Time any sunset stop to start 20 to 30 minutes before it, and don't plan outdoor views after dark.`;
 

@@ -19,11 +19,16 @@ export async function POST(req: Request) {
     if (started) rec = await findByToken(started.planId, "planner");
   }
   if (!rec) return NextResponse.json({ result: "No plans have been started on this call yet. Call start_date_plans first." });
+  // Wait up to about 8 seconds for plans, so Plottie checks less often and talks less.
+  for (let i = 0; i < 4 && !rec.rounds.length && rec.voice?.status !== "failed"; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    rec = (await findByToken(rec.plannerToken, "planner")) ?? rec;
+  }
   if (rec.voice?.status === "failed") {
     return NextResponse.json({ status: "failed", result: "Making plans failed. Apologize, and offer to text the caller a link to try again on the web." });
   }
   const round = rec.rounds.at(-1);
-  if (!round) return NextResponse.json({ status: "not_ready", result: "Not ready yet. Keep chatting for about 10 more seconds, then call get_date_options again." });
+  if (!round) return NextResponse.json({ status: "not_ready", result: "Not ready yet. Say one short line, like \"Almost there\", wait for the caller if they speak, then call get_date_options again. Don't ask new questions." });
   return NextResponse.json({
     status: "ready",
     result: "Present option 1 only, in 3 or 4 sentences: the time span, each stop by name with travel time between stops, and the total. For meals, say the estimate assumes a shared appetizer and an entree and a drink each. Offer the next option only when the caller asks.",
