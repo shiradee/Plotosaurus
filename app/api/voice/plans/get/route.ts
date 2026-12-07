@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     rec = (await findByToken(rec.plannerToken, "planner")) ?? rec;
   }
   if (rec.voice?.status === "failed") {
-    return NextResponse.json({ status: "failed", result: "Making plans failed. Apologize, and offer to text the caller a link to try again on the web." });
+    return NextResponse.json({ status: "failed", result: "Making plans failed. Apologize, and suggest they try again at plotosaur dot u s. You cannot text or email from here." });
   }
   const round = rec.rounds.at(-1);
   if (!round) return NextResponse.json({ status: "not_ready", result: "Not ready yet. Say one short line, like \"Almost there\", wait for the caller if they speak, then call get_date_options again. Don't ask new questions." });
