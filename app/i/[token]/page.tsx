@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { findByToken } from "@/lib/store";
 import { effectiveStatus } from "@/lib/merge";
 import PartnerFlow, { type PartnerView } from "@/components/PartnerFlow";
+import { isOutside, planWithBookings } from "@/lib/booking-shared";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "You're invited · Plotosaurus", robots: { index: false } };
@@ -12,7 +13,8 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   if (!rec) notFound();
 
   // Only what the partner is allowed to see. Never the planner's budget or answers.
-  const chosenPlan = rec.chosen ? rec.rounds[rec.chosen.round].plans[rec.chosen.index] : null;
+  const chosenPlan = rec.chosen ? planWithBookings(rec.rounds[rec.chosen.round].plans[rec.chosen.index], rec.bookings) : null;
+  const outside = (rec.bookings ?? []).some(isOutside); // a patio table: tell them to bring a layer
   // Prices stay hidden unless the partner is paying and the planner chose to include the estimate.
   const shareCost = !!rec.chosen?.shareCost && rec.setup.payer === "them";
   const view: PartnerView = {
@@ -34,10 +36,11 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
               totalEstimate: shareCost ? chosenPlan.totalEstimate : "",
               isOverBudget: false,
               overBudgetReason: "",
-              stops: chosenPlan.stops.map((s) => ({ ...s, costEstimate: shareCost ? s.costEstimate : "" })),
+              stops: chosenPlan.stops.map((s) => ({ ...s, phone: "", costEstimate: shareCost ? s.costEstimate : "" })),
             },
+            outside,
           }
-        : { reveal: "hints", date: chosenPlan.date, startTime: chosenPlan.startTime, endTime: chosenPlan.endTime, outfit: rec.planner.outfit, setting: chosenPlan.stops.every((s) => s.kind === "home") ? "home" : "out", cost: shareCost ? chosenPlan.totalEstimate : "" }
+        : { reveal: "hints", outside, date: chosenPlan.date, startTime: chosenPlan.startTime, endTime: chosenPlan.endTime, outfit: rec.planner.outfit, setting: chosenPlan.stops.every((s) => s.kind === "home") ? "home" : "out", cost: shareCost ? chosenPlan.totalEstimate : "" }
       : null,
     icsUrl: `/api/dates/${token}/ics`,
   };

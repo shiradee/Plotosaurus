@@ -5,7 +5,7 @@ import "server-only";
 const resendKey = () => (process.env.RESEND_API_KEY ?? "").trim().replace(/^["']|["']$/g, "");
 export const emailReady = () => !!resendKey();
 
-export async function sendEmail(msg: { to: string; subject: string; text: string; html: string }): Promise<boolean> {
+export async function sendEmail(msg: { to: string; subject: string; text: string; html: string; attachments?: { filename: string; content: string }[] }): Promise<boolean> {
   if (!resendKey()) {
     console.log(`[email not sent: no RESEND_API_KEY] to=${msg.to} subject=${msg.subject}\n${msg.text}`);
     return false;
@@ -13,7 +13,7 @@ export async function sendEmail(msg: { to: string; subject: string; text: string
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${resendKey()}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.EMAIL_FROM || "Plotosaurus <hello@plotosaur.us>", to: [msg.to], subject: msg.subject, text: msg.text, html: msg.html }),
+    body: JSON.stringify({ from: process.env.EMAIL_FROM || "Plotosaurus <hello@plotosaur.us>", to: [msg.to], subject: msg.subject, text: msg.text, html: msg.html, ...(msg.attachments ? { attachments: msg.attachments } : {}) }),
   });
   if (!res.ok) console.error("Resend error", res.status, await res.text().catch(() => ""));
   return res.ok;
