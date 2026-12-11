@@ -78,6 +78,7 @@ export interface Stop {
   booking: "reserve_table" | "buy_tickets" | "book_activity" | "walk_in" | "none";
   bookingTip: string;
   mapsQuery: string;
+  phone?: string; // venue phone number from Claude's own knowledge; can be out of date, so the planner checks it
   travelFromPrevious?: string; // e.g. "10 min drive", "5 min walk"; empty for the first stop
 }
 
@@ -123,4 +124,52 @@ export interface DateRecord {
   demo?: boolean; // demo date: sample plans, no Claude calls
   voice?: { phone?: string; callId?: string; status?: "making" | "ready" | "failed"; recognized?: boolean; emailed?: boolean }; // made by a call to Plottie
   favorite?: boolean; // starred by the planner on My dates
+  bookings?: Booking[]; // booking calls Plottie makes to venues, one per stop
+}
+
+// ---- Booking calls (Plottie calls a venue to reserve) ----
+export type BookingStatus =
+  | "waiting" // confirmed by the planner, waiting for a quiet-hours window
+  | "calling" // call in progress
+  | "booked"
+  | "other_times" // venue offered other times outside the planner's window
+  | "no_tables"
+  | "waitlist" // venue offered a waitlist; Plottie didn't join
+  | "needs_card" // venue wants a card or deposit; Plottie never gives one
+  | "refused_ai" // venue doesn't take AI calls
+  | "wrong_number"
+  | "no_answer" // voicemail or no answer on every try
+  | "failed"; // call dropped, ran out of time, or something else went wrong
+
+export type Seating = "inside" | "patio" | "covered_patio" | "unknown";
+
+export interface BookingAttempt {
+  at: string; // ISO time the call was placed
+  callId?: string;
+  outcome?: string; // what Plottie reported, or how the call ended
+  disconnection?: string; // Retell's disconnection_reason
+  seconds?: number;
+  costUsd?: number;
+}
+
+export interface Booking {
+  id: string;
+  stop: number; // index into the chosen plan's stops
+  venue: string;
+  phone: string; // E.164, e.g. +16195551234
+  partySize: number;
+  date: string; // YYYY-MM-DD
+  time: string; // "7:00 PM"
+  flexMinutes: 0 | 30 | 60;
+  name: string; // name for the reservation
+  notes: string; // for the host
+  patio: "ok" | "not_ok" | "unknown"; // weather rule passed to Plottie
+  weather?: string; // forecast summary used for the patio rule
+  status: BookingStatus;
+  createdAt: string;
+  nextCallAt?: string; // ISO; when the next try may happen
+  attempts: BookingAttempt[];
+  result?: { bookedTime?: string; seating?: Seating; tableLimitMinutes?: number; otherTimes?: string; notes?: string };
+  emailed?: boolean;
+  demo?: boolean;
 }

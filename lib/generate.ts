@@ -20,6 +20,7 @@ const StopSchema = z.object({
   booking: z.enum(["reserve_table", "buy_tickets", "book_activity", "walk_in", "none"]),
   bookingTip: z.string().describe('Practical booking advice, e.g. "Books out 2 weeks ahead" or "No reservations; expect a line after 7 PM". Empty if none.'),
   mapsQuery: z.string().describe("Search text for Google Maps: venue name plus city. Empty for stay-in stops."),
+  phone: z.string().describe('The venue\'s phone number, like "(619) 555-0123", only if booking is reserve_table, buy_tickets or book_activity and you are confident of it. Empty otherwise. Never guess a number.'),
   travelFromPrevious: z.string().describe('Travel from the previous stop, e.g. "10 min drive" or "5 min walk". Empty for the first stop.'),
 });
 

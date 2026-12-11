@@ -10,6 +10,8 @@ import { PlanCard } from "./PlanCard";
 import SignInForm from "./SignInForm";
 import SurfingPlottie from "./SurfingPlottie";
 import { rememberDate } from "@/lib/device";
+import { ReservationRow } from "./BookingCall";
+import { LAYER_TIP, isActive, isOutside, planWithBookings } from "@/lib/booking-shared";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -24,7 +26,7 @@ function useCopy() {
 
 const smsHref = (body: string) => `sms:?&body=${encodeURIComponent(body)}`;
 
-export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved }: { rec: DateRecord; status: PartnerStatus; partnerUrl: string; icsUrl: string; saved: boolean }) {
+export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved, canCall = false }: { rec: DateRecord; status: PartnerStatus; partnerUrl: string; icsUrl: string; saved: boolean; canCall?: boolean }) {
   const router = useRouter();
   const them = rec.setup.partnerName;
   const [action, setAction] = useState("");
@@ -57,6 +59,14 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved }: {
     return () => clearInterval(t);
   }, [status, rec.rounds.length, router]);
 
+  // While Plottie is waiting to call or on a call, check for the result every 10 seconds.
+  const calling = (rec.bookings ?? []).some(isActive);
+  useEffect(() => {
+    if (!calling) return;
+    const t = setInterval(() => router.refresh(), 10000);
+    return () => clearInterval(t);
+  }, [calling, router]);
+
   // Make the first options automatically once there's nothing to wait for.
   const ready = status === "answered" || status === "trusts" || status === "not_invited";
   useEffect(() => {
@@ -67,7 +77,7 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved }: {
   }, [ready, rec.rounds.length, post]);
 
   let body: React.ReactNode;
-  if (rec.chosen) body = <Confirmed rec={rec} partnerUrl={partnerUrl} icsUrl={icsUrl} saved={saved} />;
+  if (rec.chosen) body = <Confirmed rec={rec} partnerUrl={partnerUrl} icsUrl={icsUrl} saved={saved} canCall={canCall} />;
   else if (rec.rounds.length) body = <>{status !== "expired" && <Outcome rec={rec} status={status} />}<Options rec={rec} busy={busy} saving={action === "choose"} onMore={(reasons, text) => post("plans", { reasons, text })} onChoose={(round, index, reveal, shareCost) => post("choose", { round, index, reveal, shareCost })} /></>;
   else if (status === "waiting") body = <Waiting rec={rec} partnerUrl={partnerUrl} busy={busy} onSkip={() => post("plans")} />;
   else body = (
@@ -265,17 +275,19 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
   );
 }
 
-function Confirmed({ rec, partnerUrl, icsUrl, saved }: { rec: DateRecord; partnerUrl: string; icsUrl: string; saved: boolean }) {
+function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall }: { rec: DateRecord; partnerUrl: string; icsUrl: string; saved: boolean; canCall: boolean }) {
   const { copied, copy } = useCopy();
-  const plan = rec.rounds[rec.chosen!.round].plans[rec.chosen!.index];
+  const original = rec.rounds[rec.chosen!.round].plans[rec.chosen!.index];
+  const plan = planWithBookings(original, rec.bookings); // booked times swapped in
+  const layer = (rec.bookings ?? []).some(isOutside) ? ` ${LAYER_TIP}` : "";
   const them = rec.setup.partnerName;
   const day = formatDay(plan.date);
   const outfit = OUTFITS.find((o) => o.value === rec.planner.outfit)?.label ?? "Come as you are";
   const partnerText = rec.chosen!.reveal === "full"
-    ? `It's booked: ${day}, starting at ${plan.startTime}. ${plan.title}. Full plan: ${partnerUrl}`
-    : `Keep ${day} free from ${plan.startTime} to about ${plan.endTime}. Dress code: ${outfit.toLowerCase()}. The rest is a surprise. Details: ${partnerUrl}`;
+    ? `It's booked: ${day}, starting at ${plan.startTime}. ${plan.title}.${layer} Full plan: ${partnerUrl}`
+    : `Keep ${day} free from ${plan.startTime} to about ${plan.endTime}. Dress code: ${outfit.toLowerCase()}. The rest is a surprise.${layer} Details: ${partnerUrl}`;
   const sitterText = `Hi${rec.setup.sitterNote ? ` ${rec.setup.sitterNote}` : ""}, are you free ${day} from about ${plan.startTime} until ${plan.endTime}? Thanks! ${rec.setup.plannerName}`;
-  const bookable = plan.stops.filter((s) => bookingLink(s, plan.date));
+  const bookable = original.stops.map((s, i) => ({ s, i })).filter(({ s }) => bookingLink(s, original.date) || s.booking === "reserve_table");
 
   return (
     <>
@@ -290,16 +302,7 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved }: { rec: DateRecord; partne
         <h3>Reservations</h3>
         {bookable.length ? (
           <div className="card stack-sm">
-            {bookable.map((s, i) => {
-              const b = bookingLink(s, plan.date)!;
-              return (
-                <div key={i} className="stack-sm" style={{ gap: 4, paddingBottom: 8, borderBottom: i < bookable.length - 1 ? "1px solid var(--line-2)" : 0 }}>
-                  <p><b>{s.time} · {s.name}</b></p>
-                  {s.bookingTip && <div className="tip">{s.bookingTip}</div>}
-                  <a href={b.href} target="_blank" rel="noopener noreferrer">{b.label}</a>
-                </div>
-              );
-            })}
+            {bookable.map(({ i }, n) => <ReservationRow key={i} rec={rec} plan={original} stopIndex={i} canCall={canCall} last={n === bookable.length - 1} />)}
           </div>
         ) : <p className="muted">Nothing to book ahead.</p>}
       </div>
