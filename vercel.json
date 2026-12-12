@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "booking-calls": {
+      "schedule": "*/15 10-16 * * *",
+      "timezone": "America/Los_Angeles",
+      "path": "/api/booking/run"
+    }
+  }
+}

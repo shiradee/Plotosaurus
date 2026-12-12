@@ -20,8 +20,8 @@ export interface PartnerView {
   payer: Payer;
   familiarity: Familiarity;
   chosen:
-    | { reveal: "full"; plan: Plan }
-    | { reveal: "hints"; date: string; startTime: string; endTime: string; outfit: Outfit; setting: "home" | "out"; cost: string }
+    | { reveal: "full"; plan: Plan; outside?: boolean }
+    | { reveal: "hints"; date: string; startTime: string; endTime: string; outfit: Outfit; setting: "home" | "out"; cost: string; outside?: boolean }
     | null;
   icsUrl: string;
 }
@@ -193,6 +193,7 @@ function PlanForPartner({ view }: { view: PartnerView }) {
           <a className="btn secondary" href={googleCalendarLink(c.plan)} target="_blank" rel="noopener noreferrer">Google Calendar</a>
           <a className="btn secondary" href={view.icsUrl}>Apple or Outlook</a>
         </div>
+        {c.outside && <div className="tip">Bring a layer, part of the evening is outside.</div>}
         <PlanCard plan={c.plan} showCost={!!c.plan.totalEstimate} showBooking={false} />
         <Enjoy name={view.plannerName} token={view.token} />
       </>
@@ -208,7 +209,7 @@ function PlanForPartner({ view }: { view: PartnerView }) {
           <dt>When</dt><dd>{formatDay(c.date)}</dd>
           <dt>Time</dt><dd>{c.startTime} to about {c.endTime}</dd>
           <dt>Where</dt><dd>{c.setting === "home" ? "At home" : "Going out"}</dd>
-          <dt>Dress code</dt><dd>{outfit}</dd>
+          <dt>Dress code</dt><dd>{outfit}{c.outside ? ". Bring a layer, part of the evening is outside." : ""}</dd>
           {c.cost && <><dt>Estimated cost</dt><dd>{c.cost}</dd></>}
         </dl>
       </div>
