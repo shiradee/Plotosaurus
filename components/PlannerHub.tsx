@@ -160,15 +160,22 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
   const text = `${message.trim() ? message.trim() + "\n\n" : ""}Add your preferences for our date here (about 2 minutes, no account needed): ${partnerUrl}`;
 
   // The partner link shows the saved message and deadline, so save before anything is sent.
-  const save = async (next = { message, hours }) => {
-    if (next.message === saved.message && next.hours === saved.hours) return true;
-    const r = await fetch(`/api/dates/${rec.plannerToken}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: next.message, deadlineHours: next.hours }) }).catch(() => null);
-    if (!r || !r.ok) { setSaveError("Couldn't save the message and deadline. Try again."); return false; }
-    const data = await r.json();
-    setDeadline(data.deadline);
-    setSaved(next);
-    setSaveError("");
-    return true;
+  const savedRef = useRef(saved);
+  const queue = useRef<Promise<boolean>>(Promise.resolve(true));
+  const save = (next = { message, hours }) => {
+    // Saves run one at a time, so a blur and a chip tap can't land out of order.
+    queue.current = queue.current.then(async () => {
+      if (next.message === savedRef.current.message && next.hours === savedRef.current.hours) return true;
+      const r = await fetch(`/api/dates/${rec.plannerToken}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: next.message, deadlineHours: next.hours }) }).catch(() => null);
+      if (!r || !r.ok) { setSaveError("Couldn't save the message and deadline. Try again."); return false; }
+      const data = await r.json();
+      setDeadline(data.deadline);
+      savedRef.current = next;
+      setSaved(next);
+      setSaveError("");
+      return true;
+    });
+    return queue.current;
   };
   const share = async () => {
     if (!(await save())) return;
