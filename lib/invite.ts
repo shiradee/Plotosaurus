@@ -24,7 +24,7 @@ function times(plan: Plan) {
 }
 
 /** The plan as it stands now: booked times swapped in. */
-export const currentPlan = (rec: DateRecord) => planWithBookings(rec.rounds[rec.chosen!.round].plans[rec.chosen!.index], rec.bookings);
+export const currentPlan = (rec: DateRecord) => planWithBookings(rec.rounds[rec.chosen!.round].plans[rec.chosen!.index], rec.bookings, rec.tickets);
 
 /** Lines about each reservation, for the event description. */
 function bookingNotes(rec: DateRecord): string[] {

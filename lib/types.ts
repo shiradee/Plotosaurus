@@ -95,6 +95,7 @@ export interface Stop {
   travelFromPrevious?: string; // e.g. "10 min drive", "5 min walk"; empty for the first stop
   event?: StopEvent; // set when the stop is a real event from our list
   backup?: BackupStop; // walk-in alternative for a stop that needs tickets, a table or a booking
+  ticketsBought?: boolean; // set on the chosen plan's view when the planner said they have tickets
 }
 
 /** Where to go instead if a stop is sold out, full or can't be booked. */
@@ -159,6 +160,7 @@ export interface DateRecord {
   favorite?: boolean; // starred by the planner on My dates
   bookings?: Booking[]; // booking calls Plottie makes to venues, one per stop
   calendarInvite?: CalendarInvite; // the emailed invite we can update later
+  tickets?: TicketAnswer[]; // the planner's answers for stops that need tickets (Plottie never calls these)
 }
 
 // ---- Booking calls (Plottie calls a venue to reserve) ----
@@ -184,6 +186,15 @@ export interface BookingAttempt {
   disconnection?: string; // Retell's disconnection_reason
   seconds?: number;
   costUsd?: number;
+}
+
+/** "Did you get the tickets?" bought = Yes, not_yet = Not yet, new_option = Need new option (deciding),
+ *  backup = switched to the stop's backup. One answer per stop; the latest wins. */
+export type TicketStatus = "bought" | "not_yet" | "new_option" | "backup";
+export interface TicketAnswer {
+  stop: number; // index into the chosen plan's stops
+  status: TicketStatus;
+  at: string; // ISO
 }
 
 export interface Booking {

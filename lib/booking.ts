@@ -89,6 +89,7 @@ export async function createBooking(rec: DateRecord, req: BookingRequest): Promi
   const stop = plan.stops[req.stop];
   if (!stop) return "That stop isn't in the plan.";
   if (stop.booking === "walk_in" || stop.booking === "none") return "This stop doesn't need a booking.";
+  if (stop.booking === "buy_tickets") return "Tickets need a seat choice and a card, so you buy these yourself.";
   const existing = (rec.bookings ?? []).filter((b) => b.stop === req.stop);
   if (existing.some((b) => b.status === "waiting" || b.status === "calling" || b.status === "booked")) return "Plottie is already booking this stop.";
   if (triesUsed(rec, req.stop) >= MAX_TRIES_PER_STOP) return `Plottie has already called ${stop.name} ${MAX_TRIES_PER_STOP} times. Please book online or call them yourself.`;

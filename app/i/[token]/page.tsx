@@ -13,7 +13,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   if (!rec) notFound();
 
   // Only what the partner is allowed to see. Never the planner's budget or answers.
-  const chosenPlan = rec.chosen ? planWithBookings(rec.rounds[rec.chosen.round].plans[rec.chosen.index], rec.bookings) : null;
+  const chosenPlan = rec.chosen ? planWithBookings(rec.rounds[rec.chosen.round].plans[rec.chosen.index], rec.bookings, rec.tickets) : null;
   const outside = (rec.bookings ?? []).some(isOutside); // a patio table: tell them to bring a layer
   // Prices stay hidden unless the partner is paying and the planner chose to include the estimate.
   const shareCost = !!rec.chosen?.shareCost && rec.setup.payer === "them";
