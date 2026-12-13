@@ -1,5 +1,5 @@
 import type { Plan } from "@/lib/types";
-import { bookingLink, mapsLink } from "@/lib/links";
+import { mapsLink } from "@/lib/links";
 import { formatDay } from "@/lib/options";
 
 const BACKUP_LEAD: Partial<Record<string, string>> = {
@@ -33,7 +33,6 @@ export function PlanCard({ plan, showCost = true, showBooking = true, eyebrow, l
       <div className="route">
         {plan.stops.map((s, i) => {
           const maps = mapsLink(s);
-          const book = showBooking ? bookingLink(s, plan.date) : null;
           return (
             <div className="stop" key={i}>
               {i > 0 && s.travelFromPrevious && <p className="small muted" style={{ margin: "0 0 4px" }}>{s.travelFromPrevious}</p>}
@@ -62,11 +61,10 @@ export function PlanCard({ plan, showCost = true, showBooking = true, eyebrow, l
                   {s.backup.mapsQuery && <> <a href={mapsLink({ ...s, mapsQuery: s.backup.mapsQuery })!} target="_blank" rel="noopener noreferrer">Map</a></>}
                 </p>
               )}
-              {(maps || book || s.event) && (
+              {(maps || s.event) && (
                 <div className="links">
                   {maps && <a href={maps} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}
-                  {book && <a href={book.href} target="_blank" rel="noopener noreferrer">{book.label}</a>}
-                  {s.event?.source === "farmers_market" && <a href={s.event.url} target="_blank" rel="noopener noreferrer">From the County farmers market list</a>}
+                    {s.event?.source === "farmers_market" && <a href={s.event.url} target="_blank" rel="noopener noreferrer">From the County farmers market list</a>}
                 </div>
               )}
               {stopFooter?.(i)}
