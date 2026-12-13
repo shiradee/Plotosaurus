@@ -6,7 +6,7 @@ import { z } from "zod";
 import type { DateRecord, Plan, Round } from "./types";
 import { combine, type Combined } from "./merge";
 import { costUsd, planModel } from "./spend";
-import { FAMILIARITY, OUTFITS, PLAY_LEVELS, REGIONS, SCALES, formatDay } from "./options";
+import { DAY_TRIP_MILES, FAMILIARITY, OUTFITS, PLAY_LEVELS, REGIONS, SCALES, formatDay } from "./options";
 import { sunTimes } from "./sun";
 
 export const StopSchema = z.object({
@@ -34,7 +34,7 @@ export const PlanSchema = z.object({
   totalEstimate: z.string().describe('Total for two, e.g. "$140–180 for two"'),
   isOverBudget: z.boolean(),
   overBudgetReason: z.string().describe("If over budget: what the extra money buys. Otherwise empty."),
-  stops: z.array(StopSchema).describe("2 to 4 stops in time order"),
+  stops: z.array(StopSchema).describe("2 to 4 stops in time order. An all-day date can have up to 6."),
   connectionPrompts: z.array(z.string()).describe("2 or 3 conversation questions that help them connect"),
   shoppingList: z.array(z.string()).describe("Items to buy for stay-in plans. Empty otherwise."),
   travelNote: z.string().describe("Driving time and parking notes, or a driver reminder if drinks are in the plan. Empty if not useful."),
@@ -46,7 +46,8 @@ const SYSTEM = `You plan single-day dates in San Diego County for Plotosaurus, a
 
 Rules:
 - Suggest real, currently operating places you are confident exist. Prefer well-known, well-reviewed spots. Never invent a venue. If unsure a place exists, use a different one.
-- Same-day road trips to Orange County or Los Angeles are allowed only when the planner allows road trips. Include drive time.
+- Same-day road trips to Orange County or Los Angeles are allowed only when the planner allows road trips or picks a day trip. Include drive time.
+- Day trip: at least one of the three plans goes 40 to 90 miles from the starting point (for example Temecula, Julian, Anza-Borrego, Orange County) and fits the available time with the drive both ways. The other plans may stay closer.
 - Accessibility needs, food restrictions, things to avoid, hard limits and alcohol rules are hard filters. Never break them.
 - Scales run 1 to 5. Never go past the given level for activity, adventure, noise and date style.
 - Venue style must fit the budget. Fancy places only when the budget allows.
@@ -59,9 +60,10 @@ Rules:
 - Relationship stage sets the shape: early dates favor public, talking-friendly places and an easy end time. Couples who know each other well get more novelty.
 - Play level: Off means empty playPrompt. A little = one light prompt per stop. Playful = a prompt per stop plus one small game. All in = a theme or challenge across the whole date.
 - Write in plain, descriptive language. No marketing tone, no puns in titles, no exclamation marks.
-- Use only dates and times of day from the availability list. Daytime means 9 AM to 5 PM, evening means 5 PM to 11 PM. An exact start time or length in the notes overrides these windows.
+- Use only dates and times of day from the availability list. Daytime means 9 AM to 5 PM, evening means 5 PM to 11 PM, all day means 9 AM to 11 PM (a full-day date with room for a drive). An exact start time or length in the notes overrides these windows.
 - Every stop must be open at its planned time on that day of the week. Many coffee shops and cafes close by mid-afternoon; don't plan one after 3 PM unless you're confident of its hours. If you're not sure of a place's hours, pick another place, or add "Check hours before you go" to bookingTip.
 - Match the number of food and drink stops to the pace. For a relaxed or chill date (activity 1 or 2), plan one main food or drink venue; a short dessert or coffee stop after it is fine, or a walk. Never send a relaxed date to drinks, then dinner, then a third place. Livelier dates can have two food or drink stops. Never more than two unless the person asks. No bar-hopping unless asked. Fill extra time with a walk, a viewpoint or a free activity close by.
+- Route. "Stay in one area": after the first stop, keep stops within a short drive or walk of each other. "Move around": spread the stops across different parts of the allowed distance (for example breakfast on the coast, an event inland, sunset on the bay), with a drive between stops. Give each drive in travelFromPrevious and keep total driving reasonable for the time available. All-day dates can have up to 6 stops, still with no more than two sit-down meals.
 - Never assume either person's gender, or that the couple is a man and a woman. Refer to them by name. If the notes say who they are (for example a same-sex couple), favor places where they will feel welcome.
 - No mystery stops. Don't make a "surprise destination" unless the person asks for a surprise. If they do, name the place in the plan anyway (the planner knows it), and say in bookingTip how to keep it a secret from their date, for example "Don't tell them where you're going until you park."
 - For a sit-down restaurant, cost estimates assume one shared appetizer, two entrees and two drinks (one each), with tax and tip. If alcohol is off, count non-alcoholic drinks. The budget always wins: with a small budget (under about $60 for two), skip sit-down dinners and pick cheap or free things instead, like tacos or a food truck, a shared dessert, a picnic, a free event, a viewpoint or a walk, and estimate what those really cost.
@@ -80,8 +82,9 @@ export function describe(rec: DateRecord, c: Combined): string {
   return `Date details
 - How well they know each other: ${fam}
 - Setting: ${settingText}
-- Starting ZIP code: ${s.zip || "San Diego"}; maximum distance: ${s.distance ? `${s.distance} miles` : "any"}
+- Starting ZIP code: ${s.zip || "San Diego"}; maximum distance: ${s.distance === DAY_TRIP_MILES ? "day trip, 40 to 90 miles" : s.distance ? `${s.distance} miles` : "any"}
 - Area preferences: ${regions}
+- Route: ${s.route === "move_around" ? "Move around: stops in different parts of the area" : "Stay in one area"}
 - Budget for two: ${c.budget ? `$${c.budget}` : "not given, keep it moderate"}${c.overBudgetNoLimit ? "; one over-budget splurge plan allowed with no upper limit" : c.overBudgetMax ? `; over-budget option allowed up to $${c.overBudgetMax}` : ""}
 - Outfit: ${outfit}
 - Play level: ${play}

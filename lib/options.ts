@@ -45,11 +45,32 @@ export const SETTINGS = [
 ] as const;
 
 export const DISTANCES = [
-  { value: 5, label: "5 miles" },
-  { value: 10, label: "10 miles" },
-  { value: 25, label: "25 miles" },
-  { value: 50, label: "50 miles" },
-  { value: 0, label: "Any distance" },
+  { value: 10, label: "Close to home", hint: "Up to 10 miles" },
+  { value: 40, label: "Anywhere in San Diego County", hint: "Up to 40 miles" },
+  { value: 90, label: "Day trip", hint: "40 to 90 miles, about 1 to 2 hours each way. For example Temecula, Julian, Anza-Borrego or Orange County." },
+  { value: 0, label: "Any distance", hint: "No limit" },
+];
+export const DAY_TRIP_MILES = 90;
+
+export const ROUTES = [
+  { value: "one_area", label: "Stay in one area", hint: "Drive once, then walk or take short hops." },
+  { value: "move_around", label: "Move around", hint: "Stops in different parts of the area, with a drive between them." },
+] as const;
+
+/** Older plans saved 5, 25 or 50 miles. Map them onto the current choices. */
+export function normalizeDistance(d: number): number {
+  if (!d) return 0;
+  if (d <= 10) return 10;
+  if (d <= 50) return 40;
+  return 90;
+}
+
+/** Starting points that set the five scales, dress code and games in one tap. */
+export const STYLE_PRESETS: { id: string; label: string; hint: string; scales: Scales; outfit: "dress_down" | "as_you_are" | "dress_up" | "surprise"; playLevel: number }[] = [
+  { id: "relaxed", label: "Relaxed and classic", hint: "Quiet places, low activity, nothing unusual", scales: { energy: 2, risk: 2, noise: 2, venue: 3, flavor: 2 }, outfit: "as_you_are", playLevel: 1 },
+  { id: "night_out", label: "Fun night out", hint: "Lively places, a bit active, one small game", scales: { energy: 3, risk: 3, noise: 4, venue: 3, flavor: 3 }, outfit: "as_you_are", playLevel: 2 },
+  { id: "new", label: "Try something new", hint: "Unusual activities and more adventure", scales: { energy: 4, risk: 4, noise: 3, venue: 2, flavor: 5 }, outfit: "dress_down", playLevel: 2 },
+  { id: "dressed_up", label: "Dressed up", hint: "A fancy venue, dress up, quieter", scales: { energy: 2, risk: 2, noise: 2, venue: 5, flavor: 3 }, outfit: "dress_up", playLevel: 1 },
 ];
 
 export const REGIONS = [
@@ -110,4 +131,5 @@ export const slotKey = (s: Slot) => `${s.date}|${s.time}`;
 export const TIMES: { value: TimeOfDay; label: string }[] = [
   { value: "daytime", label: "Daytime" },
   { value: "evening", label: "Evening" },
+  { value: "allday", label: "All day" },
 ];

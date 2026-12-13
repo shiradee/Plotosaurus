@@ -15,7 +15,7 @@ export const AnswersSchema = z.object({
   access: shortList,
   food: shortList,
   notes: z.string().max(500),
-  availability: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.enum(["daytime", "evening"]) })).max(14),
+  availability: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.enum(["daytime", "evening", "allday"]) })).max(21),
   budget: z.number().min(0).max(1000000).optional(),
 });
 
@@ -28,6 +28,7 @@ export const SetupSchema = z.object({
   setting: z.enum(["out", "home", "either"]),
   zip: z.string().max(10),
   distance: z.number().int().min(0).max(200),
+  route: z.enum(["one_area", "move_around"]).optional(),
   regions: z.array(z.enum(["coastal", "stay_sd", "head_east", "road_trip"])).max(4),
   sitter: z.boolean(),
   sitterNote: z.string().max(200),

@@ -218,3 +218,46 @@ export function RestrictionsFields({ a, set }: { a: PersonAnswers; set: (p: Part
     </div>
   );
 }
+
+const listOr = (v: string[], empty = "None added") => (v.length ? (v.length > 2 ? `${v.slice(0, 2).join(", ")} +${v.length - 2}` : v.join(", ")) : empty);
+const favorsSummary = (a: YesNo, c: YesNo) => {
+  if (a === "any" && c === "any") return "No preference";
+  const part = (label: string, v: YesNo) => (v === "any" ? "" : `${label} ${v === "yes" ? "OK" : "no"}`);
+  return [part("Alcohol", a), part("Cannabis", c)].filter(Boolean).join(", ");
+};
+
+/** Restrictions and needs as rows that show their current value and open in place. */
+export function NeedsRows({ a, set }: { a: PersonAnswers; set: (p: Partial<PersonAnswers>) => void }) {
+  return (
+    <fieldset>
+      <legend>Comfort needs <span className="hint">Optional. Open a row to add.</span></legend>
+      <div className="rows">
+        <details>
+          <summary>Accessibility<span>{listOr(a.access)}</span></summary>
+          <div className="row-body quiet"><Chips legend="Accessibility needs" options={ACCESS_CHOICES} value={a.access} onChange={(access) => set({ access })} /></div>
+        </details>
+        <details>
+          <summary>Food and allergies<span>{listOr(a.food)}</span></summary>
+          <div className="row-body quiet"><Chips legend="Food preferences and allergies" options={FOOD_CHOICES} value={a.food} onChange={(food) => set({ food })} /></div>
+        </details>
+        <details>
+          <summary>Things to avoid<span>{listOr(a.avoid)}</span></summary>
+          <div className="row-body quiet"><Chips legend="Things to avoid" options={AVOID_CHOICES} value={a.avoid} onChange={(avoid) => set({ avoid })} /></div>
+        </details>
+        <details>
+          <summary>Alcohol and cannabis<span>{favorsSummary(a.alcohol, a.cannabis)}</span></summary>
+          <div className="row-body"><PartyFavors alcohol={a.alcohol} cannabis={a.cannabis} onChange={(alcohol, cannabis) => set({ alcohol, cannabis })} /></div>
+        </details>
+        <details>
+          <summary>Anything else?<span>{a.notes.trim() ? "Added" : "Optional"}</span></summary>
+          <div className="row-body">
+            <label className="field">
+              <span className="hint">For example, a place you love, one you never want to go back to, or an area you prefer.</span>
+              <textarea value={a.notes} maxLength={500} onChange={(e) => set({ notes: e.target.value })} />
+            </label>
+          </div>
+        </details>
+      </div>
+    </fieldset>
+  );
+}
