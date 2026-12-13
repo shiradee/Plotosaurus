@@ -2,6 +2,12 @@ import type { Plan } from "@/lib/types";
 import { bookingLink, mapsLink } from "@/lib/links";
 import { formatDay } from "@/lib/options";
 
+const BACKUP_LEAD: Partial<Record<string, string>> = {
+  buy_tickets: "If it's sold out",
+  reserve_table: "If there's no table",
+  book_activity: "If it's fully booked",
+};
+
 export function PlanCard({ plan, showCost = true, showBooking = true, children }: { plan: Plan; showCost?: boolean; showBooking?: boolean; children?: React.ReactNode }) {
   const meta = [formatDay(plan.date), `${plan.startTime}–${plan.endTime}`, showCost && plan.totalEstimate, `${plan.stops.length} stops`].filter(Boolean).join(" · ");
   return (
@@ -37,6 +43,14 @@ export function PlanCard({ plan, showCost = true, showBooking = true, children }
               <p className="small" style={{ color: "var(--ink-2)" }}>{s.description}</p>
               {s.playPrompt && <p className="small"><span className="tag">Game</span>{s.playPrompt}</p>}
               {showBooking && s.bookingTip && <div className="tip"><b>Booking tip:</b> {s.bookingTip}</div>}
+              {showBooking && s.backup && (
+                <p className="small">
+                  <span className="tag">Backup</span>
+                  {BACKUP_LEAD[s.booking] ?? "If you can't book it"}: <b>{s.backup.name}</b>
+                  {" "}· {s.backup.area}{showCost && s.backup.costEstimate ? ` · ${s.backup.costEstimate}` : ""}. {s.backup.description}
+                  {s.backup.mapsQuery && <> <a href={mapsLink({ ...s, mapsQuery: s.backup.mapsQuery })!} target="_blank" rel="noopener noreferrer">Map</a></>}
+                </p>
+              )}
               {(maps || book || s.event) && (
                 <div className="links">
                   {maps && <a href={maps} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}

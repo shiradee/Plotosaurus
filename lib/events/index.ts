@@ -17,9 +17,11 @@ export interface EventOption extends StopEvent {
 const MAX_TICKETED_PER_SLOT = 12;
 const MAX_MARKETS_PER_SLOT = 10;
 const CACHE_HOURS = 6;
-// Downtown San Diego; 40 miles covers the county without reaching LA.
+// Downtown San Diego. 40 miles covers most of the county; 90 reaches Orange County, Temecula and the desert
+// for planners who said a road trip or any distance is fine.
 const CENTER = "32.7157,-117.1611";
-const RADIUS_MILES = 40;
+export const RADIUS_LOCAL = 40;
+export const RADIUS_ROAD_TRIP = 90;
 
 const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
@@ -83,10 +85,10 @@ function money(n: number) {
 }
 
 /** Ticketmaster events starting on that date (San Diego time), cached for a few hours per date. */
-async function ticketmasterDay(date: string): Promise<Omit<EventOption, "id">[]> {
+async function ticketmasterDay(date: string, radius: number): Promise<Omit<EventOption, "id">[]> {
   const key = process.env.TICKETMASTER_API_KEY;
   if (!key) return [];
-  const cacheKey = `tmevents-${date}`;
+  const cacheKey = `tmevents-${date}-${radius}`;
   const cached = await kvGet<{ at: number; events: Omit<EventOption, "id">[] }>(cacheKey).catch(() => null);
   if (cached && Date.now() - cached.at < CACHE_HOURS * 3600_000) return cached.events;
 
@@ -96,7 +98,7 @@ async function ticketmasterDay(date: string): Promise<Omit<EventOption, "id">[]>
   const qs = new URLSearchParams({
     apikey: key,
     latlong: CENTER,
-    radius: String(RADIUS_MILES),
+    radius: String(radius),
     unit: "miles",
     startDateTime: `${date}T07:00:00Z`,
     endDateTime: `${next}T09:00:00Z`,
@@ -155,10 +157,10 @@ function inWindow(time: string, slot: Slot) {
 }
 
 /** Events for every available slot, numbered E1, E2, … Never throws: no events just means plans work as before. */
-export async function eventsFor(slots: Slot[]): Promise<EventOption[]> {
+export async function eventsFor(slots: Slot[], radius = RADIUS_LOCAL): Promise<EventOption[]> {
   const out: EventOption[] = [];
   const days = [...new Set(slots.map((s) => s.date))];
-  const tm = new Map(await Promise.all(days.map(async (d) => [d, await ticketmasterDay(d).catch(() => [])] as const)));
+  const tm = new Map(await Promise.all(days.map(async (d) => [d, await ticketmasterDay(d, radius).catch(() => [])] as const)));
   for (const slot of slots) {
     const ticketed = (tm.get(slot.date) ?? []).filter((e) => inWindow(e.time, slot)).slice(0, MAX_TICKETED_PER_SLOT);
     for (const e of [...marketsFor(slot), ...ticketed]) {

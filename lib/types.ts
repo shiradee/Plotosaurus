@@ -92,6 +92,16 @@ export interface Stop {
   phone?: string; // venue phone number from Claude's own knowledge; can be out of date, so the planner checks it
   travelFromPrevious?: string; // e.g. "10 min drive", "5 min walk"; empty for the first stop
   event?: StopEvent; // set when the stop is a real event from our list
+  backup?: BackupStop; // walk-in alternative for a stop that needs tickets, a table or a booking
+}
+
+/** Where to go instead if a stop is sold out, full or can't be booked. */
+export interface BackupStop {
+  name: string;
+  area: string;
+  description: string;
+  costEstimate: string;
+  mapsQuery: string;
 }
 
 export interface Plan {
