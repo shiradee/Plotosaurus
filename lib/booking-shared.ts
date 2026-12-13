@@ -77,7 +77,35 @@ export function describeWhen(d: Date, now = new Date()): string {
   return `${new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "long" }).format(d)} at ${time}`;
 }
 
-export const FINAL: BookingStatus[] = ["booked", "other_times", "no_tables", "waitlist", "needs_card", "refused_ai", "wrong_number", "no_answer", "failed"];
+export const FINAL: BookingStatus[] = ["booked", "other_times", "no_tables", "waitlist", "needs_card", "refused_ai", "wrong_number", "set_menu", "wish_unavailable", "needs_phone", "no_answer", "failed"];
+
+export const OCCASIONS = ["Date night", "Anniversary", "Birthday", "Don't mention"];
+export const SEATING_PREFS = ["Ocean or bay view", "Window", "Booth", "Against the wall", "Quiet corner", "Away from the kitchen"];
+
+/** One line for the planner on what the host said about the table wish. */
+export function tableWishLine(b: { seating?: string[]; result?: { tableWish?: { status: string; detail?: string } } }): string {
+  const w = b.result?.tableWish;
+  if (!b.seating?.length || !w) return "";
+  const wish = b.seating[0].toLowerCase();
+  const d = w.detail ? ` ${w.detail}` : "";
+  switch (w.status) {
+    case "promised": return `Table: ${w.detail ? w.detail.replace(/\.$/, "") : b.seating[0].toLowerCase()}, promised.`;
+    case "noted": return `Table: your wish (${wish}) is noted on the booking but not promised.${d} Ask again at the host stand, and arriving 10 minutes early helps.`;
+    case "not_available": return `Table: no ${wish} that night, so Plottie booked a regular table.${d}`;
+    default: return "";
+  }
+}
+
+/** Host notes from what the planner and partner already told us: access needs and food needs. */
+export function hostNeeds(rec: { planner: { access?: string[]; food?: string[] }; partner: { answers?: { access?: string[]; food?: string[] } } }): string {
+  const access = [...new Set([...(rec.planner.access ?? []), ...(rec.partner.answers?.access ?? [])])];
+  const food = [...new Set([...(rec.planner.food ?? []), ...(rec.partner.answers?.food ?? [])])];
+  const a = access.filter((x) => !/parking|walking/i.test(x)).map((x) => x.replace("Step-free or wheelchair access", "a step-free entrance and an accessible table").replace("Guaranteed seating", "guaranteed seating").replace("Low noise", "a quieter table"));
+  return [
+    a.length ? `We need ${a.join(", ")}.` : "",
+    food.length ? `Food needs: ${food.join(", ").toLowerCase()}.` : "",
+  ].filter(Boolean).join(" ");
+}
 export const isActive = (b: Booking) => b.status === "waiting" || b.status === "calling";
 
 /** Short status line for the planner's screen. */
@@ -104,6 +132,12 @@ export function statusLine(b: Booking, now = new Date()): string {
       return "Nothing booked. They don't take calls from AI assistants.";
     case "wrong_number":
       return "Nothing booked. The phone number was wrong.";
+    case "set_menu":
+      return "Nothing booked. That day is a set menu or special only.";
+    case "wish_unavailable":
+      return "Nothing booked. They couldn't give you the table you asked for.";
+    case "needs_phone":
+      return "Nothing booked. They need a phone number for the reservation.";
     case "no_answer":
       return `Nothing booked. Nobody answered after ${b.attempts.length} tries.`;
     case "failed":

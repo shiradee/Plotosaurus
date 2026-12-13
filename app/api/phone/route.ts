@@ -2,9 +2,16 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { currentEmail } from "@/lib/auth";
-import { linkPhone, normPhone, showPhone, unlinkPhone } from "@/lib/phone";
+import { linkPhone, normPhone, phoneForEmail, showPhone, unlinkPhone } from "@/lib/phone";
 
 const Body = z.object({ phone: z.string().max(40) });
+
+/** The signed-in planner's linked phone, to prefill "Phone for the reservation". */
+export async function GET() {
+  const email = await currentEmail();
+  const phone = email ? await phoneForEmail(email) : null;
+  return NextResponse.json({ phone: phone ? showPhone(phone) : "" });
+}
 
 export async function POST(req: Request) {
   const email = await currentEmail();

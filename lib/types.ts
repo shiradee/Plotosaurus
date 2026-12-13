@@ -174,9 +174,13 @@ export type BookingStatus =
   | "needs_card" // venue wants a card or deposit; Plottie never gives one
   | "refused_ai" // venue doesn't take AI calls
   | "wrong_number"
+  | "set_menu" // only a special or set menu that day; Plottie reports instead of booking
+  | "wish_unavailable" // planner required a table wish and the venue couldn't give it
+  | "needs_phone" // venue needs a phone number and the planner gave none
   | "no_answer" // voicemail or no answer on every try
   | "failed"; // call dropped, ran out of time, or something else went wrong
 
+export type TableWishStatus = "promised" | "noted" | "not_available" | "not_asked";
 export type Seating = "inside" | "patio" | "covered_patio" | "unknown";
 
 export interface BookingAttempt {
@@ -214,9 +218,13 @@ export interface Booking {
   createdAt: string;
   nextCallAt?: string; // ISO; when the next try may happen
   attempts: BookingAttempt[];
-  result?: { bookedTime?: string; seating?: Seating; tableLimitMinutes?: number; otherTimes?: string; notes?: string };
+  result?: { bookedTime?: string; seating?: Seating; tableWish?: { status: TableWishStatus; detail?: string }; tableLimitMinutes?: number; otherTimes?: string; notes?: string };
   emailed?: boolean;
   demo?: boolean;
+  occasion?: string; // "Date night", "Anniversary", "Birthday", or "" for don't mention
+  seating?: string[];
+  wishRequired?: boolean; // true: don't book without a table wish // preferences, e.g. "Booth", "Window or view"
+  contactPhone?: string; // E.164; given to the host only if they ask
   bookedBy?: "plottie" | "planner"; // "planner" = they booked it themselves and told us the time
 }
 
