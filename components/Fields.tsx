@@ -230,7 +230,7 @@ const favorsSummary = (a: YesNo, c: YesNo) => {
 export function NeedsRows({ a, set }: { a: PersonAnswers; set: (p: Partial<PersonAnswers>) => void }) {
   return (
     <fieldset>
-      <legend>Comfort needs <span className="hint">Optional. Open a row to add.</span></legend>
+      <legend>Essential needs <span className="hint">Optional. Open a row to add.</span></legend>
       <div className="rows">
         <details>
           <summary>Accessibility<span>{listOr(a.access)}</span></summary>
