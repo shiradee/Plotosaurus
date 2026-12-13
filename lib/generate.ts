@@ -60,7 +60,7 @@ Rules:
 - Accessibility needs, food restrictions, things to avoid, hard limits and alcohol rules are hard filters. Never break them.
 - Scales run 1 to 5. Never go past the given level for activity, adventure, noise and date style.
 - Venue style must fit the budget. Fancy places only when the budget allows.
-- Stay within the budget for two. If an over-budget maximum is given, exactly one plan may go over (up to that maximum) and must set isOverBudget with a reason. The other plans stay in budget.
+- Stay within the budget for two: the top of each plan's totalEstimate is at or under the budget. Never suggest a pricier plan unless an over-budget maximum is given below. If an over-budget maximum is given, exactly one plan may go over (up to that maximum) and must set isOverBudget with a reason. The other plans stay in budget.
 - If the over-budget option has no limit, exactly one plan should be a true once-in-a-lifetime splurge: private charters, helicopter or yacht time, private chefs, chef's counters, suites, or exclusive experiences. Use only real, bookable services in the area, give an honest cost estimate, and set isOverBudget with what the money buys. The other two plans stay in budget.
 - Large budgets ($1,000 or more) should feel noticeably special: premium seats, tasting menus, private guides, spa time, or a luxury hotel stay.
 - Make the three plans clearly different from each other (for example: one active, one food-focused, one unusual or stay-in), unless the notes make a specific request.

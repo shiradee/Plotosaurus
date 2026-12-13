@@ -11,6 +11,7 @@ import { currentEmail, getUserDates } from "@/lib/auth";
 import { findByToken } from "@/lib/store";
 import { effectiveStatus } from "@/lib/merge";
 import { formatDay } from "@/lib/options";
+import { ReuseDate } from "@/components/PlanActions";
 import type { DateRecord } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export default async function MyDates({ searchParams }: { searchParams: Promise<
   const phone = email ? await phoneForEmail(email) : null;
   const recs = (await Promise.all(list.map((d) => findByToken(d.token, "planner").catch(() => null)))).filter((r): r is DateRecord => !!r);
   const shown = favOnly ? recs.filter((r) => r.favorite) : recs;
+  const savedPlans = recs.flatMap((r) => (r.saved ?? []).map((x) => ({ r, ...x, plan: r.rounds[x.round]?.plans[x.index] }))).filter((x) => x.plan);
 
   return (
     <main className="shell has-tabs">
@@ -64,7 +66,7 @@ export default async function MyDates({ searchParams }: { searchParams: Promise<
                         <Link href={`/p/${r.plannerToken}`} style={{ textDecoration: "none", color: "inherit" }}>
                           <span><b>{label}</b><span>{chosen ? `With ${r.setup.partnerName}. ` : ""}{statusText(r)}</span></span>
                         </Link>
-                        {chosen && <Link href={`/plan/new?again=${r.plannerToken}`} className="small" style={{ fontWeight: 600 }}>Plan this again</Link>}
+                        {chosen && <ReuseDate token={r.plannerToken} round={r.chosen!.round} index={r.chosen!.index} partnerName={r.setup.partnerName} className="btn link small-link" />}
                       </div>
                       <FavoriteButton token={r.plannerToken} initial={!!r.favorite} label={label} />
                     </div>
@@ -74,7 +76,7 @@ export default async function MyDates({ searchParams }: { searchParams: Promise<
             ) : (
               <p className="muted">{favOnly ? "No favorites yet. Tap the star next to a date to save it here." : "You haven\u2019t planned any dates yet."}</p>
             )}
-            {recs.length > 0 && !favOnly && <p className="muted small">Star a date to find it again. &ldquo;Plan this again&rdquo; starts a new date with the same places, and you pick the day.</p>}
+            {recs.length > 0 && !favOnly && <p className="muted small">Star a date to find it again.</p>}
           </div>
         ) : (
           <div className="card stack">
@@ -84,6 +86,23 @@ export default async function MyDates({ searchParams }: { searchParams: Promise<
             </div>
             <SignInForm />
           </div>
+        )}
+
+        {email && savedPlans.length > 0 && !favOnly && (
+          <section className="stack-sm">
+            <h2>Saved plans</h2>
+            <div className="choices">
+              {savedPlans.map(({ r, round, index, plan }) => (
+                <div key={`${r.plannerToken}-${round}-${index}`} className="choice" style={{ display: "grid", gap: 4 }}>
+                  <span><b>{plan!.title}</b><span>From your date with {r.setup.partnerName}. {plan!.totalEstimate}</span></span>
+                  <div className="row-links">
+                    <ReuseDate token={r.plannerToken} round={round} index={index} partnerName={r.setup.partnerName} className="btn link small-link" />
+                    <Link href={`/p/${r.plannerToken}`} className="small" style={{ fontWeight: 600 }}>Open date</Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         <DeviceDates exclude={recs.map((r) => r.plannerToken)} heading={email ? "Also on this device" : "On this device"} />
