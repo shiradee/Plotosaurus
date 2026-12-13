@@ -2,16 +2,27 @@ import type { Plan } from "@/lib/types";
 import { bookingLink, mapsLink } from "@/lib/links";
 import { formatDay } from "@/lib/options";
 
-export function PlanCard({ plan, showCost = true, showBooking = true, children }: { plan: Plan; showCost?: boolean; showBooking?: boolean; children?: React.ReactNode }) {
+export function PlanCard({ plan, showCost = true, showBooking = true, eyebrow, lede, stopFooter, children }: {
+  plan: Plan; showCost?: boolean; showBooking?: boolean;
+  eyebrow?: React.ReactNode; // label above the title, e.g. "Option 2" or "Your mix"
+  lede?: React.ReactNode; // short note under the summary
+  stopFooter?: (stopIndex: number) => React.ReactNode; // extra control under each stop, e.g. "Add to a mix"
+  children?: React.ReactNode;
+}) {
   const meta = [formatDay(plan.date), `${plan.startTime}–${plan.endTime}`, showCost && plan.totalEstimate, `${plan.stops.length} stops`].filter(Boolean).join(" · ");
   return (
     <article className={`plan${plan.isOverBudget ? " over" : ""}`}>
-      {plan.isOverBudget && <div className="eyebrow" style={{ color: "#B34A1F" }}>Over-budget option</div>}
+      {(eyebrow || plan.isOverBudget) && (
+        <div className="eyebrow" style={plan.isOverBudget ? { color: "#B34A1F" } : undefined}>
+          {[eyebrow, plan.isOverBudget && "Over-budget option"].filter(Boolean).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, " · ", x] : [x]), [])}
+        </div>
+      )}
       <div className="stack-sm" style={{ gap: 4 }}>
         <h3>{plan.title}</h3>
         <p className="meta">{meta}</p>
         <p style={{ fontSize: 15 }}>{plan.summary}</p>
         {plan.isOverBudget && plan.overBudgetReason && <p className="small" style={{ color: "#8a3a16" }}>{plan.overBudgetReason}</p>}
+        {lede}
       </div>
       <div className="route">
         {plan.stops.map((s, i) => {
@@ -36,6 +47,7 @@ export function PlanCard({ plan, showCost = true, showBooking = true, children }
                   {book && <a href={book.href} target="_blank" rel="noopener noreferrer">{book.label}</a>}
                 </div>
               )}
+              {stopFooter?.(i)}
             </div>
           );
         })}
