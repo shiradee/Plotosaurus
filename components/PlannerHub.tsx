@@ -11,7 +11,7 @@ import { PlanCard } from "./PlanCard";
 import SignInForm from "./SignInForm";
 import SurfingPlottie from "./SurfingPlottie";
 import { rememberDate } from "@/lib/device";
-import { ReservationRow } from "./BookingCall";
+import { CalendarInvite, ReservationRow } from "./BookingCall";
 import { LAYER_TIP, isActive, isOutside, planWithBookings } from "@/lib/booking-shared";
 
 const when = (iso: string) =>
@@ -442,6 +442,19 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall }: { rec: DateRecor
     ? `It's booked: ${day}, starting at ${plan.startTime}. ${plan.title}.${layer} Full plan: ${partnerUrl}`
     : `Keep ${day} free from ${plan.startTime} to about ${plan.endTime}. Dress code: ${outfit.toLowerCase()}. The rest is a surprise.${layer} Details: ${partnerUrl}`;
   const sitterText = `Hi${rec.setup.sitterNote ? ` ${rec.setup.sitterNote}` : ""}, are you free ${day} from about ${plan.startTime} until ${plan.endTime}? Thanks! ${rec.setup.plannerName}`;
+  const waiting = (rec.bookings ?? []).some(isActive);
+  // What the planner last sent their date (this device only), so we can offer an update when the time or patio changes.
+  const toldKey = `told-${rec.plannerToken}`;
+  const [told, setTold] = useState<{ text: string; start: string; layer: boolean } | null>(null);
+  useEffect(() => { try { setTold(JSON.parse(localStorage.getItem(toldKey) ?? "null")); } catch { /* ignore */ } }, [toldKey]);
+  const markTold = () => {
+    const v = { text: partnerText, start: plan.startTime, layer: !!layer };
+    localStorage.setItem(toldKey, JSON.stringify(v));
+    setTimeout(() => setTold(v), 1500);
+  };
+  const update = told
+    ? [told.start !== plan.startTime ? `Small change: we're now starting at ${plan.startTime} on ${day}.` : "", !told.layer && layer ? LAYER_TIP : ""].filter(Boolean).join(" ")
+    : "";
   const bookable = original.stops.map((s, i) => ({ s, i })).filter(({ s }) => bookingLink(s, original.date) || s.booking === "reserve_table");
 
   return (
@@ -462,23 +475,36 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall }: { rec: DateRecor
         ) : <p className="muted">Nothing to book ahead.</p>}
       </div>
 
+      {/* Calendar and telling your date wait until Plottie's call settles the time. */}
+      {waiting ? <p className="muted small">After Plottie&apos;s call: add to your calendar and tell {them}.</p> : <>
       <div className="stack-sm">
         <h3>Add to your calendar</h3>
-        <div className="row">
-          <a className="btn secondary" href={googleCalendarLink(plan)} target="_blank" rel="noopener noreferrer">Google Calendar</a>
-          <a className="btn secondary" href={icsUrl}>Apple or Outlook</a>
-        </div>
+        <CalendarInvite rec={rec} plan={plan} icsUrl={icsUrl} />
       </div>
 
       <div className="stack-sm">
         <h3>Tell {them}</h3>
         <p className="muted small">{rec.chosen!.reveal === "full" ? `${them}'s link now shows the full plan.` : `${them}'s link now shows only the time and dress code.`}</p>
-        <div className="sms">{partnerText}</div>
-        <div className="row">
-          <a className="btn" href={smsHref(partnerText)}>Text {them}</a>
-          <button className="btn secondary" onClick={() => copy("p", partnerText)}>{copied === "p" ? "Copied" : "Copy"}</button>
-        </div>
+        {told && told.text !== partnerText && update ? (
+          <>
+            <p className="small"><b>Things changed.</b> Send {them} this update:</p>
+            <div className="sms">{update}</div>
+            <div className="row">
+              <a className="btn" href={smsHref(update)} onClick={() => markTold()}>Text {them}</a>
+              <button className="btn secondary" onClick={() => { copy("u", update); markTold(); }}>{copied === "u" ? "Copied" : "Copy"}</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="sms">{partnerText}</div>
+            <div className="row">
+              <a className="btn" href={smsHref(partnerText)} onClick={() => markTold()}>Text {them}</a>
+              <button className="btn secondary" onClick={() => { copy("p", partnerText); markTold(); }}>{copied === "p" ? "Copied" : "Copy"}</button>
+            </div>
+          </>
+        )}
       </div>
+      </>}
 
       {rec.setup.sitter && (
         <div className="stack-sm">

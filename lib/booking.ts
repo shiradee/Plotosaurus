@@ -7,12 +7,13 @@ import type { Booking, BookingStatus, DateRecord, Seating } from "./types";
 import { findByToken, saveDate } from "./store";
 import { kvGet, kvPut } from "./kv";
 import { sendEmail } from "./email";
-import { bookingLink, icsFile, mapsLink, to24 } from "./links";
+import { bookingLink, mapsLink, to24 } from "./links";
+import { nextInvite } from "./invite";
 import { formatDay } from "./options";
 import { SAN_DIEGO } from "./sun";
 import {
   FINAL, MAX_TRIES_PER_STOP, RETRY_AFTER_MINUTES, SEATING_LABEL,
-  fromMinutes, inQuietHours, localInstant, localParts, nextQuietTime, planWithBookings, prettyPhone, toMinutes,
+  fromMinutes, inQuietHours, localInstant, localParts, nextQuietTime, prettyPhone, toMinutes,
 } from "./booking-shared";
 
 const log = (event: string, data: Record<string, unknown>) => console.log(`[booking] ${JSON.stringify({ event, ...data })}`);
@@ -338,7 +339,7 @@ function resultEmail(rec: DateRecord, b: Booking, url: string) {
           : r.seating === "inside" ? ["Table inside."] : []),
         ...(r.tableLimitMinutes ? [`The table is yours for ${r.tableLimitMinutes} minutes.`] : []),
         ...(r.notes ? [`Notes from the call: ${r.notes}`] : []),
-        "The calendar file is attached.",
+        "Open the calendar invite attached to add it, or to update the event you already have.",
       ];
       break;
     }
@@ -390,11 +391,14 @@ async function finish(rec: DateRecord, b: Booking) {
   const origin = process.env.PUBLIC_ORIGIN ?? "https://plotosaur.us";
   const url = `${origin}/p/${rec.plannerToken}`;
   const msg = resultEmail(rec, b, url);
-  const plan = planWithBookings(rec.rounds[rec.chosen!.round].plans[rec.chosen!.index], rec.bookings);
-  const attachments = b.status === "booked" ? [{ filename: "plotosaurus-date.ics", content: Buffer.from(icsFile(plan, rec.id)).toString("base64") }] : undefined;
-  const sent = await sendEmail({ to: rec.ownerEmail, ...msg, attachments });
+  // Booked: the email carries a calendar invite (or an update that moves the one already sent).
+  // Not booked: if an invite was sent, the update adds "Not booked yet" to the event.
+  const inv = b.status === "booked" || rec.calendarInvite ? nextInvite(rec) : null;
+  if (inv?.isUpdate) msg.text += "\n\nThe calendar invite attached updates the event already in your calendar.";
+  const sent = await sendEmail({ to: rec.ownerEmail, ...msg, attachments: inv ? [inv.attachment] : undefined });
   if (sent) {
     b.emailed = true;
+    inv?.commit();
     await saveDate(rec);
   }
   log("emailed", { booking: b.id, status: b.status, sent });

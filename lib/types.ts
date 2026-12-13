@@ -158,6 +158,7 @@ export interface DateRecord {
   voice?: { phone?: string; callId?: string; status?: "making" | "ready" | "failed"; recognized?: boolean; emailed?: boolean }; // made by a call to Plottie
   favorite?: boolean; // starred by the planner on My dates
   bookings?: Booking[]; // booking calls Plottie makes to venues, one per stop
+  calendarInvite?: CalendarInvite; // the emailed invite we can update later
 }
 
 // ---- Booking calls (Plottie calls a venue to reserve) ----
@@ -205,4 +206,15 @@ export interface Booking {
   result?: { bookedTime?: string; seating?: Seating; tableLimitMinutes?: number; otherTimes?: string; notes?: string };
   emailed?: boolean;
   demo?: boolean;
+  bookedBy?: "plottie" | "planner"; // "planner" = they booked it themselves and told us the time
+}
+
+/** A calendar invite emailed to the planner. Same UID + higher sequence = the calendar moves the event. */
+export interface CalendarInvite {
+  email: string;
+  sequence: number;
+  sentAt: string;
+  start: string; // what the invite last said, to tell when an update is needed
+  end: string;
+  note: string;
 }
