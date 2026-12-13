@@ -125,9 +125,9 @@ function TableRow({ rec, plan, stopIndex, canCall, last }: { rec: DateRecord; pl
       )}
       {!open && !asking && !busy && (
         <div className="row" style={{ flexWrap: "wrap" }}>
-          {online && <a className="btn small" href={online.href} target="_blank" rel="noopener noreferrer" onClick={startAsking}>Book online</a>}
-          {canCall && !latest && <button className="btn small secondary" onClick={() => setOpen(true)}>Have Plottie call</button>}
-          {canAskAgain && <button className="btn small secondary" onClick={() => setOpen(true)}>Ask Plottie to call again</button>}
+          {canCall && !latest && <button className="btn small" onClick={() => setOpen(true)}>Have Plottie call</button>}
+          {canAskAgain && <button className="btn small" onClick={() => setOpen(true)}>Ask Plottie to call again</button>}
+          {online && <a className={`btn small${canCall && (!latest || canAskAgain) ? " secondary" : ""}`} href={online.href} target="_blank" rel="noopener noreferrer" onClick={startAsking}>Book online</a>}
         </div>
       )}
       {open && <CallForm rec={rec} plan={plan} stopIndex={stopIndex} previous={latest?.bookedBy === "planner" ? undefined : latest} onCancel={() => setOpen(false)} />}
@@ -208,10 +208,6 @@ function CallForm({ rec, plan, stopIndex, previous, onCancel }: { rec: DateRecor
   const [seating, setSeating] = useState<string[]>(previous?.seating ?? []);
   const [wishRequired, setWishRequired] = useState(previous?.wishRequired ?? false);
   const [contactPhone, setContactPhone] = useState(previous?.contactPhone ? prettyPhone(previous.contactPhone) : "");
-  useEffect(() => {
-    if (previous?.contactPhone) return;
-    fetch("/api/phone").then((r) => r.json()).then((d) => d?.phone && setContactPhone((p) => p || d.phone)).catch(() => {});
-  }, [previous?.contactPhone]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -254,7 +250,7 @@ function CallForm({ rec, plan, stopIndex, previous, onCancel }: { rec: DateRecor
 
       <div className="summary">
         {row("phone", "Venue phone", <>{phone || "Not added"}{map && <> · <a href={map} target="_blank" rel="noopener noreferrer">Check on Google Maps</a></>}</>,
-          <input aria-label="Venue phone" type="tel" inputMode="tel" autoComplete="off" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(619) 555-0123" />,
+          <input aria-label="Venue phone" type="tel" inputMode="tel" autoComplete="off" name="venue-phone" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(619) 555-0123" />,
           phone ? "Edit" : "Add")}
 
         {row("when", "Table", `${partySize} ${partySize === 1 ? "person" : "people"}, ${day} at ${time}${flex ? ` (±${flex === 60 ? "1 hr" : "30 min"})` : ""}`, <>
@@ -285,7 +281,7 @@ function CallForm({ rec, plan, stopIndex, previous, onCancel }: { rec: DateRecor
 
       <label className="field">
         Your phone <span className="hint">Optional. Given only if they ask.</span>
-        <input type="tel" inputMode="tel" autoComplete="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="(619) 555-0123" />
+        <input type="tel" inputMode="tel" autoComplete="off" name="planner-phone" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="(619) 555-0123" />
       </label>
 
       <details className="howto">
