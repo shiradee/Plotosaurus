@@ -12,7 +12,8 @@ import SignInForm from "./SignInForm";
 import SurfingPlottie from "./SurfingPlottie";
 import { rememberDate } from "@/lib/device";
 import { CalendarInvite, ReservationRow } from "./BookingCall";
-import { LAYER_TIP, isActive, isOutside, planWithBookings } from "@/lib/booking-shared";
+import { LAYER_TIP, canPickAnother, isActive, isOutside, planWithBookings } from "@/lib/booking-shared";
+import { CopyToDay, SaveOption } from "./PlanActions";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -34,6 +35,7 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved, can
   const busy = action === "plans";
   const [error, setError] = useState("");
   const started = useRef(false);
+  const [viewOptions, setViewOptions] = useState(false); // after choosing: looking at the other options again
 
   // Remember this date in the browser so it shows under My dates on this device.
   useEffect(() => rememberDate(rec.plannerToken, rec.setup.partnerName), [rec.plannerToken, rec.setup.partnerName]);
@@ -80,8 +82,14 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved, can
   }, [ready, rec.rounds.length, post]);
 
   let body: React.ReactNode;
-  if (rec.chosen) body = <Confirmed rec={rec} partnerUrl={partnerUrl} icsUrl={icsUrl} saved={saved} canCall={canCall} />;
-  else if (rec.rounds.length) body = <>{status !== "expired" && <Outcome rec={rec} status={status} />}<Options rec={rec} busy={busy} action={action} onMore={(reasons, text) => post("plans", { reasons, text })} onMix={(stops, note) => post("mix", { stops, note })} onChoose={(round, index, reveal, shareCost) => post("choose", { round, index, reveal, shareCost })} /></>;
+  const choose: Choose = async (round, index, reveal, shareCost) => {
+    if (await post("choose", { round, index, reveal, shareCost })) { setViewOptions(false); window.scrollTo({ top: 0 }); }
+  };
+  const options = <Options rec={rec} busy={busy} action={action} onMore={(reasons, text) => post("plans", { reasons, text })} onMix={(stops, note) => post("mix", { stops, note })} onChoose={choose}
+    onBack={rec.chosen ? () => { setViewOptions(false); window.scrollTo({ top: 0 }); } : undefined} />;
+  if (rec.chosen && viewOptions) body = options;
+  else if (rec.chosen) body = <Confirmed rec={rec} partnerUrl={partnerUrl} icsUrl={icsUrl} saved={saved} canCall={canCall} onOptions={() => { setViewOptions(true); window.scrollTo({ top: 0 }); }} />;
+  else if (rec.rounds.length) body = <>{status !== "expired" && <Outcome rec={rec} status={status} />}{options}</>;
   else if (status === "waiting") body = <Waiting rec={rec} partnerUrl={partnerUrl} busy={busy} onSkip={() => post("plans")} />;
   else body = (
     <div className="stack">
@@ -229,11 +237,12 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
   );
 }
 
-type Choose = (round: number, index: number, reveal: "full" | "hints", shareCost: boolean) => void;
+type Choose = (round: number, index: number, reveal: "full" | "hints", shareCost: boolean) => void | Promise<void>;
 const refKey = (r: StopRef) => `${r.round}-${r.plan}-${r.stop}`;
 
-function Options({ rec, busy, action, onMore, onMix, onChoose }: {
+function Options({ rec, busy, action, onMore, onMix, onChoose, onBack }: {
   rec: DateRecord; busy: boolean; action: string;
+  onBack?: () => void; // set after a plan is chosen: the planner is looking at the other options again
   onMore: (reasons: string[], text: string) => void;
   onMix: (stops: StopRef[], note: string) => Promise<boolean>;
   onChoose: Choose;
@@ -255,7 +264,10 @@ function Options({ rec, busy, action, onMore, onMix, onChoose }: {
   const them = rec.setup.partnerName;
   const wantsInput = rec.setup.wantsInput;
   const mixing = action === "mix";
-  const mixesLeft = MAX_MIXES - mixes.length;
+  const chosen = rec.chosen;
+  const canSwitch = !chosen || canPickAnother(rec);
+  const mixesLeft = chosen ? 0 : MAX_MIXES - mixes.length;
+  const isSaved = (round: number, index: number) => (rec.saved ?? []).some((x) => x.round === round && x.index === index);
 
   if (busy) return <Making />;
 
@@ -299,7 +311,11 @@ function Options({ rec, busy, action, onMore, onMix, onChoose }: {
         <button className="btn link" onClick={() => setPicking(null)}>Cancel</button>
       </div>
     ) : (
-      <button className="btn" onClick={() => setPicking(key)}>Choose this plan</button>
+      <div className="row">
+        {chosen?.round === round && chosen.index === index ? <span className="tag current">Your plan</span>
+          : canSwitch && <button className="btn" onClick={() => setPicking(key)}>{chosen ? "Switch to this plan" : "Choose this plan"}</button>}
+        <SaveOption token={rec.plannerToken} round={round} index={index} initial={isSaved(round, index)} />
+      </div>
     );
   };
 
@@ -324,9 +340,14 @@ function Options({ rec, busy, action, onMore, onMix, onChoose }: {
 
   return (
     <>
+      {onBack && <button className="btn link back-link" onClick={onBack}>&larr; Back to your plan</button>}
       <div className="stack-sm">
         <h1>Plan options</h1>
-        <p className="muted">Only you can see these. Choose one to book, or pick stops from different options and Plottie will put them together into a new plan.</p>
+        {chosen ? (
+          !canSwitch && <p className="muted small">Your plan has a reservation or calendar invite, so it stays. You can still save options.</p>
+        ) : (
+          <p className="muted">Only you can see these. Choose one to book, or pick stops from different options and Plottie will put them together into a new plan.</p>
+        )}
       </div>
       {rec.demo ? (
         <div className="notice stack-sm">
@@ -392,7 +413,7 @@ function Options({ rec, busy, action, onMore, onMix, onChoose }: {
         </div>
       )}
 
-      {!rec.demo && <div className="card stack">
+      {!rec.demo && !chosen && <div className="card stack">
         <div className="stack-sm">
           <h2>None of these right?</h2>
           <p className="muted small">Tell us what&apos;s off and we&apos;ll make three new options. You can still choose or mix the ones above.</p>
@@ -430,7 +451,7 @@ function Options({ rec, busy, action, onMore, onMix, onChoose }: {
   );
 }
 
-function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall }: { rec: DateRecord; partnerUrl: string; icsUrl: string; saved: boolean; canCall: boolean }) {
+function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall, onOptions }: { rec: DateRecord; partnerUrl: string; icsUrl: string; saved: boolean; canCall: boolean; onOptions: () => void }) {
   const { copied, copy } = useCopy();
   const original = rec.rounds[rec.chosen!.round].plans[rec.chosen!.index];
   const plan = planWithBookings(original, rec.bookings, rec.tickets); // booked times swapped in
@@ -466,7 +487,11 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall }: { rec: DateRecor
         <div className="eyebrow">Plan chosen</div>
         <h2 style={{ fontSize: 22 }}>{plan.title}</h2>
         <p style={{ opacity: 0.85, fontSize: 14 }}>{day} · {plan.startTime}–{plan.endTime} · {plan.totalEstimate}</p>
-        {!waiting && <a href="#calendar" style={{ color: "var(--lime)", fontSize: 14, fontWeight: 600 }}>Add to calendar</a>}
+        <div className="dark-links">
+          {!waiting && <a href="#calendar">Add to calendar</a>}
+          {rec.rounds.length > 0 && (rec.rounds.length > 1 || rec.rounds[0].plans.length > 1) && <button type="button" onClick={onOptions}>Other options</button>}
+          <a href={`/p/${rec.plannerToken}/print`} target="_blank" rel="noopener">Print</a>
+        </div>
       </div>
 
       <div className="stack-sm">
@@ -539,6 +564,7 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall }: { rec: DateRecor
             <div className="stack-sm">
               <Link className="btn" href="/plan/new">Plan another date</Link>
               <Link className="btn secondary" href="/dates">See my dates</Link>
+              <CopyToDay token={rec.plannerToken} round={rec.chosen!.round} index={rec.chosen!.index} />
             </div>
             <p className="small">After your date, <Link href={`/feedback?r=planner&d=${encodeURIComponent(rec.plannerToken)}`}>tell us how it went</Link>.</p>
           </>

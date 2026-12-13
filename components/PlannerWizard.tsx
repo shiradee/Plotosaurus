@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { PersonAnswers, PlannerSetup } from "@/lib/types";
 import { DISTANCES, FAMILIARITY, ROUTES, OUTFITS, PAYERS, PLAY_LEVELS, SCALES, SETTINGS, STYLE_PRESETS, normalizeDistance } from "@/lib/options";
 import { Wordmark } from "./Brand";
-import { BUDGET_PRESETS, SPLURGE_PRESETS, Availability, ChoiceList, MoneyInput, NeedsRows, PreferencesFields, Progress, emptyAnswers } from "./Fields";
+import { BUDGET_PRESETS, Availability, ChoiceList, MoneyInput, NeedsRows, PreferencesFields, Progress, emptyAnswers } from "./Fields";
 
 /** Prefill for "Plan this again": the earlier date's answers, with no day picked yet. */
 export interface AgainStart { title: string; setup: PlannerSetup; answers: PersonAnswers; budgetGuess?: number }
@@ -33,7 +33,7 @@ const initialSetup: PlannerSetup = {
 
 export default function PlannerWizard({ needsInviteCode, startInDemo = false, again }: { needsInviteCode: boolean; startInDemo?: boolean; again?: AgainStart }) {
   const router = useRouter();
-  const [setup, setSetupState] = useState<PlannerSetup>(() => (again ? { ...again.setup, distance: normalizeDistance(again.setup.distance) } : initialSetup));
+  const [setup, setSetupState] = useState<PlannerSetup>(() => (again ? { ...again.setup, distance: normalizeDistance(again.setup.distance), overBudget: false, overBudgetMax: undefined, overBudgetNoLimit: undefined } : initialSetup));
   const [answers, setAnswersState] = useState<PersonAnswers>(again?.answers ?? emptyAnswers());
   const [budgetGuess, setBudgetGuess] = useState<number | undefined>(again?.budgetGuess);
   const [inviteCode, setInviteCode] = useState("");
@@ -60,7 +60,6 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false, ag
       if (!answers.availability.length) return "Pick at least one time that works for you.";
       if (setup.zip && !/^\d{5}$/.test(setup.zip)) return "Enter a 5-digit ZIP code, or leave it blank.";
       if (setup.payer === "them" ? budgetGuess === undefined : answers.budget === undefined) return "Enter a budget.";
-      if (setup.overBudget && !setup.overBudgetNoLimit && (setup.overBudgetMax ?? 0) <= (answers.budget ?? 0)) return "The over-budget maximum should be higher than the budget.";
     }
     return "";
   }
@@ -108,7 +107,6 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false, ag
     OUTFITS.find((o) => o.value === answers.outfit)?.label,
     `Games: ${PLAY_LEVELS[answers.playLevel]?.label}`,
   ].join(" · ");
-  const payingSelf = setup.payer === "me" || setup.payer === "undecided" || setup.payer === "both";
 
   return (
     <main className="shell">
@@ -215,23 +213,6 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false, ag
                 <MoneyInput label={`Best guess of ${them}'s budget for two`} hint={setup.wantsInput ? "Used only if they choose no input or miss the deadline." : undefined} value={budgetGuess} onChange={setBudgetGuess} presets={BUDGET_PRESETS} />
               ) : (
                 <MoneyInput label={setup.payer === "both" ? "Your budget for the date, for two" : "Budget for the date, for two"} hint="Include food, tickets and activities." value={answers.budget} onChange={(budget) => setA({ budget })} presets={BUDGET_PRESETS} />
-              )}
-              {payingSelf && setup.payer !== "both" && (
-                <>
-                  <label className="toggle check" style={{ justifyContent: "flex-start" }}>
-                    <input type="checkbox" checked={setup.overBudget} onChange={(e) => set({ overBudget: e.target.checked })} />
-                    <span>Include one over-budget option<br /><span className="hint">One of the three plans can spend more on a standout, like great seats or a hard-to-get table.</span></span>
-                  </label>
-                  {setup.overBudget && (
-                    <div className="stack-sm">
-                      {!setup.overBudgetNoLimit && <MoneyInput label="Over-budget maximum" value={setup.overBudgetMax} onChange={(overBudgetMax) => set({ overBudgetMax })} presets={SPLURGE_PRESETS} />}
-                      <label className="toggle check" style={{ justifyContent: "flex-start" }}>
-                        <input type="checkbox" checked={!!setup.overBudgetNoLimit} onChange={(e) => set({ overBudgetNoLimit: e.target.checked })} />
-                        <span>No limit<br /><span className="hint">See what money-is-no-object looks like: private charters, chef&apos;s tables, suites.</span></span>
-                      </label>
-                    </div>
-                  )}
-                </>
               )}
             </div>
           </>

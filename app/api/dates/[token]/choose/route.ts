@@ -13,6 +13,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   if (!parsed.success || !rec.rounds[parsed.data.round]?.plans[parsed.data.index]) {
     return NextResponse.json({ error: "That option isn't available." }, { status: 400 });
   }
+  const { round, index } = parsed.data;
+  const switching = !!rec.chosen && (rec.chosen.round !== round || rec.chosen.index !== index);
+  if (switching) {
+    // Switching from the options view: same rule as "Pick another plan".
+    if (!canPickAnother(rec)) return NextResponse.json({ error: "This plan has a reservation or a calendar invite, so it can't be swapped here." }, { status: 400 });
+    rec.tickets = [];
+    rec.bookings = [];
+  }
   rec.chosen = { ...parsed.data, shareCost: rec.setup.payer === "them" && !!parsed.data.shareCost, chosenAt: new Date().toISOString() };
   await saveDate(rec);
   return NextResponse.json({ ok: true });
