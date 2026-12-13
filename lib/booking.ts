@@ -14,7 +14,7 @@ import { SAN_DIEGO } from "./sun";
 import {
   FINAL, MAX_TRIES_PER_STOP, RETRY_AFTER_MINUTES, SEATING_LABEL,
   fromMinutes, inQuietHours, localInstant, localParts, nextQuietTime, prettyPhone, toMinutes,
-  tableWishLine,
+  tableWishLine, toE164,
 } from "./booking-shared";
 
 const log = (event: string, data: Record<string, unknown>) => console.log(`[booking] ${JSON.stringify({ event, ...data })}`);
@@ -174,13 +174,17 @@ async function placeCall(rec: DateRecord, b: Booking): Promise<void> {
   b.attempts.push({ at: new Date().toISOString() });
   await saveDate(rec);
 
-  const res = await fetch(`${process.env.RETELL_API_BASE ?? "https://api.retellai.com"}/v2/create-phone-call`, {
+  const base = process.env.RETELL_API_BASE ?? "https://api.retellai.com";
+  const auth = { Authorization: `Bearer ${process.env.RETELL_API_KEY!.trim()}` };
+  const fromNumber = toE164(process.env.PLOTTIE_PHONE!) ?? process.env.PLOTTIE_PHONE!.replace(/[^\d+]/g, "");
+  const agentId = process.env.RETELL_BOOKER_AGENT_ID!.trim();
+  const res = await fetch(`${base}/v2/create-phone-call`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${process.env.RETELL_API_KEY!.trim()}`, "Content-Type": "application/json" },
+    headers: { ...auth, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from_number: process.env.PLOTTIE_PHONE!.replace(/[^\d+]/g, ""),
+      from_number: fromNumber,
       to_number: b.phone,
-      override_agent_id: process.env.RETELL_BOOKER_AGENT_ID!.trim(),
+      override_agent_id: agentId,
       retell_llm_dynamic_variables: vars,
       metadata: { plannerToken: rec.plannerToken, bookingId: b.id },
       idempotency_key: `${b.id}-${b.attempts.length}`, // a repeated request can't place a second call
@@ -189,7 +193,11 @@ async function placeCall(rec: DateRecord, b: Booking): Promise<void> {
 
   if (!res?.ok) {
     const detail = res ? await res.text().catch(() => "") : "network";
-    log("call_rejected", { booking: b.id, status: res?.status, detail: detail.slice(0, 300) });
+    // Say which setting is wrong: the booker agent ID or Plottie's number.
+    const check = async (path: string) => (await fetch(`${base}${path}`, { headers: auth }).catch(() => null))?.status ?? 0;
+    const agentStatus = res?.status === 404 ? await check(`/get-agent/${encodeURIComponent(agentId)}`) : undefined;
+    const numberStatus = res?.status === 404 ? await check(`/get-phone-number/${encodeURIComponent(fromNumber)}`) : undefined;
+    log("call_rejected", { booking: b.id, status: res?.status, detail: detail.slice(0, 300), agentStatus, numberStatus, agentIdStart: agentId.slice(0, 6), agentIdLength: agentId.length, fromNumberEnd: fromNumber.slice(-4) });
     b.status = "failed";
     b.attempts[b.attempts.length - 1].outcome = "call_not_placed";
     await saveDate(rec);
