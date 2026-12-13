@@ -67,6 +67,17 @@ export interface PartnerResponse {
   respondedAt?: string;
 }
 
+/** A dated event a stop is built around. Facts come from our event data, never from Claude. */
+export interface StopEvent {
+  source: "ticketmaster" | "farmers_market";
+  date: string; // YYYY-MM-DD
+  time: string; // "7:30 PM"
+  endTime?: string; // markets have closing times; shows usually don't
+  url: string; // the event page (tickets) or the source list
+  price: string; // "$45–120 per ticket", "Ticket price varies", "Free to walk around"
+  ticketed: boolean;
+}
+
 export interface Stop {
   time: string; // "6:30 PM"
   name: string;
@@ -80,6 +91,7 @@ export interface Stop {
   mapsQuery: string;
   phone?: string; // venue phone number from Claude's own knowledge; can be out of date, so the planner checks it
   travelFromPrevious?: string; // e.g. "10 min drive", "5 min walk"; empty for the first stop
+  event?: StopEvent; // set when the stop is a real event from our list
 }
 
 export interface Plan {

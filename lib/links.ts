@@ -18,6 +18,8 @@ export function to24(t: string): string {
 }
 
 export function bookingLink(stop: Stop, date: string): { label: string; href: string } | null {
+  if (stop.event?.ticketed) return { label: stop.event.source === "ticketmaster" ? "Buy tickets on Ticketmaster" : "Buy tickets", href: stop.event.url };
+  if (stop.event) return null; // free event: no booking
   const city = stop.area.split(",").pop()?.trim() ?? "San Diego";
   switch (stop.booking) {
     case "reserve_table":

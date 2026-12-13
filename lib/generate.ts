@@ -8,6 +8,7 @@ import { combine, type Combined } from "./merge";
 import { costUsd, planModel } from "./spend";
 import { FAMILIARITY, OUTFITS, PLAY_LEVELS, REGIONS, SCALES, formatDay } from "./options";
 import { sunTimes } from "./sun";
+import { eventLines, eventsFor, type EventOption } from "./events";
 
 const StopSchema = z.object({
   time: z.string().describe('Start time like "6:30 PM"'),
@@ -22,6 +23,7 @@ const StopSchema = z.object({
   mapsQuery: z.string().describe("Search text for Google Maps: venue name plus city. Empty for stay-in stops."),
   phone: z.string().describe('The venue\'s phone number, like "(619) 555-0123", only if booking is reserve_table, buy_tickets or book_activity and you are confident of it. Empty otherwise. Never guess a number.'),
   travelFromPrevious: z.string().describe('Travel from the previous stop, e.g. "10 min drive" or "5 min walk". Empty for the first stop.'),
+  eventId: z.string().describe('If this stop is one of the listed events, its id, like "E3". Empty otherwise.'),
 });
 
 const PlanSchema = z.object({
@@ -64,10 +66,12 @@ Rules:
 - Match the number of food and drink stops to the pace. For a relaxed or chill date (activity 1 or 2), plan one main food or drink venue; a short dessert or coffee stop after it is fine, or a walk. Never send a relaxed date to drinks, then dinner, then a third place. Livelier dates can have two food or drink stops. Never more than two unless the person asks. No bar-hopping unless asked. Fill extra time with a walk, a viewpoint or a free activity close by.
 - Never assume either person's gender, or that the couple is a man and a woman. Refer to them by name. If the notes say who they are (for example a same-sex couple), favor places where they will feel welcome.
 - No mystery stops. Don't make a "surprise destination" unless the person asks for a surprise. If they do, name the place in the plan anyway (the planner knows it), and say in bookingTip how to keep it a secret from their date, for example "Don't tell them where you're going until you park."
+- Dated events: use a concert, show, festival, market or other event that happens on a specific day only if it is in the "Events on these days" list. Set eventId to its id, use its date, and start the stop at its start time (for a market, any time while it is open). Never invent a dated event or its time. Places that are open every day are always fine.
+- An event must fit the person's settings like any other stop: budget (ticket prices are per person), noise, drinks, accessibility and the time window. Use an event when it makes the date better, not just because it is listed. At most one ticketed event per plan.
 - For a sit-down restaurant, cost estimates assume one shared appetizer, two entrees and two drinks (one each), with tax and tip. If alcohol is off, count non-alcoholic drinks. The budget always wins: with a small budget (under about $60 for two), skip sit-down dinners and pick cheap or free things instead, like tacos or a food truck, a shared dessert, a picnic, a free event, a viewpoint or a walk, and estimate what those really cost.
 - Each availability line gives the sunset time for that day. Time any sunset stop to start 20 to 30 minutes before it, and don't plan outdoor views after dark.`;
 
-function describe(rec: DateRecord, c: Combined): string {
+function describe(rec: DateRecord, c: Combined, events: EventOption[]): string {
   const s = rec.setup;
   const fam = FAMILIARITY.find((f) => f.value === s.familiarity)?.label;
   const play = PLAY_LEVELS[c.playLevel]?.label;
@@ -101,7 +105,10 @@ Notes from them: ${c.notes.join(" / ") || "none"}
 
 Available times (use only these)
 ${slots}
-${c.slotsNote ? `(${c.slotsNote})` : ""}`;
+${c.slotsNote ? `(${c.slotsNote})` : ""}
+
+Events on these days (the only dated events you may use)
+${events.length ? eventLines(events) : "None found. Don't plan around a dated event."}`;
 }
 
 function feedbackText(rec: DateRecord, reasons: string[], text: string): string {
@@ -123,25 +130,41 @@ export async function makePlans(rec: DateRecord, reasons: string[] = [], text = 
   const fallback = model.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const };
   const client = new Anthropic();
   const started = Date.now();
+  const events = await eventsFor(c.slots).catch(() => [] as EventOption[]);
   const response = await client.beta.messages.parse({
     model,
     max_tokens: 16000,
     ...fallback,
     output_config: { effort: "medium", format: betaZodOutputFormat(ResultSchema) },
     system: SYSTEM,
-    messages: [{ role: "user", content: describe(rec, c) + feedbackText(rec, reasons, text) + "\n\nMake three plans." }],
+    messages: [{ role: "user", content: describe(rec, c, events) + feedbackText(rec, reasons, text) + "\n\nMake three plans." }],
   });
 
   if (response.stop_reason === "refusal" || !response.parsed_output) {
     throw new Error("Couldn't make plans this time. Please try again.");
   }
-  const plans = response.parsed_output.plans.slice(0, 3).map(clean);
+  const plans = response.parsed_output.plans.slice(0, 3).map((p) => withEvents(clean(p), events));
   const { input_tokens, output_tokens } = response.usage;
   const usage = { model: response.model, inputTokens: input_tokens, outputTokens: output_tokens, costUsd: costUsd(response.model, input_tokens, output_tokens), seconds: Math.round((Date.now() - started) / 1000) };
   return { ...base, plans, source: "claude", usage };
 }
 
-function clean(p: Plan): Plan {
+type ParsedPlan = z.infer<typeof PlanSchema>;
+
+/** Swaps Claude's event ids for the event facts from our own data, so dates, times and links can't be made up. */
+function withEvents(p: ParsedPlan, events: EventOption[]): Plan {
+  return {
+    ...p,
+    stops: p.stops.map(({ eventId, ...s }) => {
+      const e = eventId ? events.find((x) => x.id === eventId.trim()) : undefined;
+      if (!e) return s;
+      const { id: _id, name: _n, venue: _v, area: _a, category: _c, ...event } = e;
+      return { ...s, event, booking: e.ticketed ? "buy_tickets" : s.booking === "buy_tickets" ? "walk_in" : s.booking };
+    }),
+  };
+}
+
+function clean<T extends ParsedPlan | Plan>(p: T): T {
   return { ...p, costLevel: Math.min(4, Math.max(1, Math.round(p.costLevel))) };
 }
 

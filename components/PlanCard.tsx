@@ -27,13 +27,21 @@ export function PlanCard({ plan, showCost = true, showBooking = true, children }
                   <span className="stop-area"> · {s.area}{showCost && s.costEstimate ? ` · ${s.costEstimate}` : ""}</span>
                 </span>
               </div>
+              {s.event && (
+                <p className="small">
+                  <span className="tag">Event</span>
+                  Happening {formatDay(s.event.date)}, {s.event.endTime ? `${s.event.time} to ${s.event.endTime}` : s.event.time}
+                  {showCost && ` · ${s.event.ticketed ? s.event.price : "Free, no tickets"}`}
+                </p>
+              )}
               <p className="small" style={{ color: "var(--ink-2)" }}>{s.description}</p>
               {s.playPrompt && <p className="small"><span className="tag">Game</span>{s.playPrompt}</p>}
               {showBooking && s.bookingTip && <div className="tip"><b>Booking tip:</b> {s.bookingTip}</div>}
-              {(maps || book) && (
+              {(maps || book || s.event) && (
                 <div className="links">
                   {maps && <a href={maps} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}
                   {book && <a href={book.href} target="_blank" rel="noopener noreferrer">{book.label}</a>}
+                  {s.event?.source === "farmers_market" && <a href={s.event.url} target="_blank" rel="noopener noreferrer">From the County farmers market list</a>}
                 </div>
               )}
             </div>
