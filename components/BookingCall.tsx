@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Booking, DateRecord, Plan, TicketStatus } from "@/lib/types";
 import { bookingLink, googleCalendarLink, mapsLink } from "@/lib/links";
-import { MAX_TRIES_PER_STOP, QUIET_WINDOWS, SEATING_LABEL, canPickAnother, isActive, isOutside, statusLine, ticketAnswer, ticketsPending } from "@/lib/booking-shared";
-import { ChoiceList } from "./Fields";
+import { MAX_TRIES_PER_STOP, QUIET_WINDOWS, SEATING_LABEL, canPickAnother, isActive, isOutside, statusLine, ticketAnswer, ticketsPending, OCCASIONS, SEATING_PREFS, hostNeeds, prettyPhone, tableWishLine } from "@/lib/booking-shared";
+import { Chips, ChoiceList } from "./Fields";
 
 export function ReservationRow({ rec, plan, stopIndex, canCall, last }: { rec: DateRecord; plan: Plan; stopIndex: number; canCall: boolean; last: boolean }) {
   if (plan.stops[stopIndex].booking === "buy_tickets") return <TicketRow rec={rec} plan={plan} stopIndex={stopIndex} last={last} />;
@@ -176,11 +176,17 @@ function BookingStatus({ b }: { b: Booking }) {
       <p className="small" style={{ fontWeight: 600 }}>{b.status === "booked" ? (b.bookedBy === "planner" ? "Booked" : "Booked by Plottie") : isActive(b) ? "Booking call" : "Plottie's call"}</p>
       <p className="small">{statusLine(b)}</p>
       {outside && <p className="small"><b>{SEATING_LABEL[r.seating!]}.</b> Bring a layer.</p>}
+      {b.status === "booked" && tableWishLine(b) && <p className="small">{tableWishLine(b)}</p>}
       {b.status === "booked" && r.tableLimitMinutes && <p className="small">Table for {r.tableLimitMinutes} minutes.</p>}
       {r.notes && <p className="small">{r.notes}</p>}
     </div>
   );
 }
+
+const WISH_MUST = [
+  { value: false, label: "Book anyway" },
+  { value: true, label: "Don't book" },
+];
 
 const FLEX = [
   { value: 0 as const, label: "Exact time only" },
@@ -197,7 +203,15 @@ function CallForm({ rec, plan, stopIndex, previous, onCancel }: { rec: DateRecor
   const [time, setTime] = useState(previous?.time ?? stop.time);
   const [flex, setFlex] = useState<0 | 30 | 60>(previous?.flexMinutes ?? 30);
   const [name, setName] = useState(previous?.name ?? rec.setup.plannerName);
-  const [notes, setNotes] = useState(previous?.notes ?? "");
+  const [notes, setNotes] = useState(previous?.notes ?? hostNeeds(rec));
+  const [occasion, setOccasion] = useState(previous?.occasion || "Date night");
+  const [seating, setSeating] = useState<string[]>(previous?.seating ?? []);
+  const [wishRequired, setWishRequired] = useState(previous?.wishRequired ?? false);
+  const [contactPhone, setContactPhone] = useState(previous?.contactPhone ? prettyPhone(previous.contactPhone) : "");
+  useEffect(() => {
+    if (previous?.contactPhone) return;
+    fetch("/api/phone").then((r) => r.json()).then((d) => d?.phone && setContactPhone((p) => p || d.phone)).catch(() => {});
+  }, [previous?.contactPhone]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -209,7 +223,7 @@ function CallForm({ rec, plan, stopIndex, previous, onCancel }: { rec: DateRecor
       const res = await fetch(`/api/dates/${rec.plannerToken}/booking`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ stop: stopIndex, phone, partySize, time: time.trim().toUpperCase().replace(/\s*(AM|PM)$/, " $1"), flexMinutes: flex, name, notes }),
+        body: JSON.stringify({ stop: stopIndex, phone, partySize, time: time.trim().toUpperCase().replace(/\s*(AM|PM)$/, " $1"), flexMinutes: flex, name, notes, occasion, seating, wishRequired: seating.length > 0 && wishRequired, contactPhone }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
@@ -222,38 +236,56 @@ function CallForm({ rec, plan, stopIndex, previous, onCancel }: { rec: DateRecor
     }
   }
 
+  const [editing, setEditing] = useState<string | null>(phone ? null : "phone");
+  const day = plan.date ? new Date(plan.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }) : "";
+  const row = (key: string, label: string, value: React.ReactNode, editor: React.ReactNode, action = "Edit") => (
+    <div className="summary-row">
+      <div className="summary-head">
+        <div><span className="summary-label">{label}</span><span className="summary-value">{value}</span></div>
+        <button type="button" className="btn link small" aria-expanded={editing === key} onClick={() => setEditing(editing === key ? null : key)}>{editing === key ? "Done" : action}</button>
+      </div>
+      {editing === key && <div className="stack-sm" style={{ marginTop: 8 }}>{editor}</div>}
+    </div>
+  );
+
   return (
     <form className="card stack" onSubmit={submit} style={{ padding: 14 }}>
-      <h3 style={{ fontSize: 16 }}>Check before Plottie calls</h3>
+      <h3 style={{ fontSize: 16 }}>Booking details</h3>
 
-      <label className="field">
-        Phone number
-        <input type="tel" inputMode="tel" autoComplete="off" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(619) 555-0123" />
-        {map && <span className="hint">Numbers change. <a href={map} target="_blank" rel="noopener noreferrer">Check on Google Maps</a></span>}
-      </label>
+      <div className="summary">
+        {row("phone", "Venue phone", <>{phone || "Not added"}{map && <> · <a href={map} target="_blank" rel="noopener noreferrer">Check on Google Maps</a></>}</>,
+          <input aria-label="Venue phone" type="tel" inputMode="tel" autoComplete="off" required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="(619) 555-0123" />,
+          phone ? "Edit" : "Add")}
 
-      <div className="row">
-        <label className="field">
-          Party size
-          <input type="number" min={1} max={12} required value={partySize} onChange={(e) => setPartySize(Number(e.target.value))} />
-        </label>
-        <label className="field">
-          Time
-          <input type="text" required pattern="^\d{1,2}:\d{2}\s?[AaPp][Mm]$" value={time} onChange={(e) => setTime(e.target.value)} placeholder="7:00 PM" />
-        </label>
+        {row("when", "Table", `${partySize} ${partySize === 1 ? "person" : "people"}, ${day} at ${time}${flex ? ` (±${flex === 60 ? "1 hr" : "30 min"})` : ""}`, <>
+          <div className="row">
+            <label className="field">Party size<input type="number" min={1} max={12} required value={partySize} onChange={(e) => setPartySize(Number(e.target.value))} /></label>
+            <label className="field">Time<input type="text" required pattern="^\d{1,2}:\d{2}\s?[AaPp][Mm]$" value={time} onChange={(e) => setTime(e.target.value)} placeholder="7:00 PM" /></label>
+          </div>
+          <ChoiceList legend="If that time isn't available" value={flex} onChange={setFlex} options={FLEX} />
+        </>)}
+
+        {row("name", "Name", name, <input aria-label="Name for the reservation" type="text" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />)}
+
+        {row("occasion", "Occasion", occasion, (
+          <div className="chips">
+            {OCCASIONS.map((o) => <button key={o} type="button" className="chip" aria-pressed={occasion === o} onClick={() => setOccasion(o)}>{o}</button>)}
+          </div>
+        ))}
+
+        {row("table", "Table preference", seating.length ? `${seating.join(", then ")} · ${wishRequired ? "Don't book" : "Book anyway"}` : "None", <>
+          <Chips legend="Tap in order of importance" options={SEATING_PREFS} value={seating} onChange={setSeating} />
+          {seating.length > 0 && <ChoiceList legend="If preference not available" value={wishRequired} onChange={setWishRequired} options={WISH_MUST} />}
+        </>, seating.length ? "Edit" : "Add")}
+
+        {row("notes", "Notes for the host", notes || "None",
+          <textarea aria-label="Notes for the host" maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="For example: we need a step-free entrance" />,
+          notes ? "Edit" : "Add")}
       </div>
-      <p className="hint" style={{ marginTop: -8 }}>{plan.date && new Date(plan.date + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" })}</p>
-
-      <ChoiceList legend="If that time isn't available" value={flex} onChange={setFlex} options={FLEX} />
 
       <label className="field">
-        Name for the reservation
-        <input type="text" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
-
-      <label className="field">
-        Notes for the host <span className="hint">Optional</span>
-        <textarea maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="For example: anniversary, or we need a step-free entrance" />
+        Your phone <span className="hint">Optional. Given only if they ask.</span>
+        <input type="tel" inputMode="tel" autoComplete="tel" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="(619) 555-0123" />
       </label>
 
       <details className="howto">

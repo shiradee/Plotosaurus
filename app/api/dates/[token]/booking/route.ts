@@ -14,6 +14,10 @@ const Body = z.object({
   flexMinutes: z.union([z.literal(0), z.literal(30), z.literal(60)]),
   name: z.string().trim().min(1).max(60),
   notes: z.string().max(300).default(""),
+  occasion: z.string().max(30).default("Date night"),
+  seating: z.array(z.string().max(30)).max(4).default([]),
+  wishRequired: z.boolean().default(false),
+  contactPhone: z.string().max(40).default(""),
 });
 
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -29,7 +33,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   if (!parsed.success) return NextResponse.json({ error: "Please check the details and try again." }, { status: 400 });
   const phone = toE164(parsed.data.phone);
   if (!phone) return NextResponse.json({ error: "Enter a US phone number with area code, like (619) 555-0123." }, { status: 400 });
-  const out = await createBooking(rec, { ...parsed.data, phone });
+  const contactPhone = parsed.data.contactPhone.trim() ? toE164(parsed.data.contactPhone) : null;
+  if (parsed.data.contactPhone.trim() && !contactPhone) return NextResponse.json({ error: "Enter your phone number with area code, or leave it empty." }, { status: 400 });
+  const out = await createBooking(rec, { ...parsed.data, phone, contactPhone });
   if (typeof out === "string") return NextResponse.json({ error: out }, { status: 400 });
   return NextResponse.json({ ok: true, status: out.status });
 }

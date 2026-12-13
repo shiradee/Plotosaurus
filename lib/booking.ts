@@ -3,7 +3,7 @@
 // through report_booking_result → call ends (Retell webhook) → retry or email the planner.
 import "server-only";
 import { randomBytes } from "node:crypto";
-import type { Booking, BookingStatus, DateRecord, Seating } from "./types";
+import type { Booking, BookingStatus, DateRecord, Seating, TableWishStatus } from "./types";
 import { findByToken, saveDate } from "./store";
 import { kvGet, kvPut } from "./kv";
 import { sendEmail } from "./email";
@@ -14,6 +14,7 @@ import { SAN_DIEGO } from "./sun";
 import {
   FINAL, MAX_TRIES_PER_STOP, RETRY_AFTER_MINUTES, SEATING_LABEL,
   fromMinutes, inQuietHours, localInstant, localParts, nextQuietTime, prettyPhone, toMinutes,
+  tableWishLine,
 } from "./booking-shared";
 
 const log = (event: string, data: Record<string, unknown>) => console.log(`[booking] ${JSON.stringify({ event, ...data })}`);
@@ -76,7 +77,7 @@ export async function patioRule(date: string, time: string): Promise<{ patio: Bo
 
 // ---------- Creating a booking ----------
 
-export interface BookingRequest { stop: number; phone: string; partySize: number; time: string; flexMinutes: 0 | 30 | 60; name: string; notes: string }
+export interface BookingRequest { stop: number; phone: string; partySize: number; time: string; flexMinutes: 0 | 30 | 60; name: string; notes: string; occasion: string; seating: string[]; wishRequired: boolean; contactPhone: string | null }
 
 export function triesUsed(rec: DateRecord, stop: number) {
   return (rec.bookings ?? []).filter((b) => b.stop === stop).reduce((n, b) => n + b.attempts.length, 0);
@@ -112,6 +113,10 @@ export async function createBooking(rec: DateRecord, req: BookingRequest): Promi
     flexMinutes: req.flexMinutes,
     name: req.name.trim(),
     notes: req.notes.trim(),
+    occasion: req.occasion === "Don't mention" ? "" : req.occasion,
+    seating: req.seating,
+    wishRequired: req.wishRequired || undefined,
+    contactPhone: req.contactPhone ?? undefined,
     patio: "unknown",
     status: "waiting",
     createdAt: new Date().toISOString(),
@@ -160,6 +165,10 @@ async function placeCall(rec: DateRecord, b: Booking): Promise<void> {
     latest_time: fromMinutes(t + b.flexMinutes),
     patio_rule: w.patio, // ok | not_ok | unknown
     notes: b.notes || "none",
+    occasion: b.occasion || "none",
+    seating_prefs: b.seating?.length ? b.seating.join(", ") : "none",
+    wish_required: b.wishRequired ? "yes" : "no",
+    contact_phone: b.contactPhone ? prettyPhone(b.contactPhone) : "none",
   };
   b.status = "calling";
   b.attempts.push({ at: new Date().toISOString() });
@@ -252,6 +261,9 @@ const OUTCOMES: Record<string, BookingStatus> = {
   needs_card: "needs_card",
   refused_ai: "refused_ai",
   wrong_number: "wrong_number",
+  set_menu_only: "set_menu",
+  needs_phone: "needs_phone",
+  table_wish_unavailable: "wish_unavailable",
 };
 
 /** Plottie calls report_booking_result during the call. Returns what Plottie hears back. */
@@ -274,7 +286,8 @@ export async function reportResult(call: { metadata?: Record<string, string>; re
     seating: status === "booked" ? seating : undefined,
     tableLimitMinutes: Number(args.table_limit_minutes) || undefined,
     otherTimes: String(args.other_times ?? "").trim() || (status === "other_times" && bookedTime ? bookedTime : undefined),
-    notes: String(args.notes ?? "").trim() || undefined,
+    tableWish: b.seating?.length ? { status: (["promised", "noted", "not_available"].includes(String(args.table_wish)) ? args.table_wish : "not_asked") as TableWishStatus, detail: String(args.table_detail ?? "").trim() || undefined } : undefined,
+    notes: [args.notes, args.special_offered && `Offered: ${args.special_offered}`, args.policies].map((x) => String(x ?? "").trim()).filter(Boolean).join(" ") || undefined,
   };
   const last = b.attempts.at(-1);
   if (last) last.outcome = outcome;
@@ -338,6 +351,7 @@ function resultEmail(rec: DateRecord, b: Booking, url: string) {
         ...(r.seating === "patio" || r.seating === "covered_patio"
           ? [`${SEATING_LABEL[r.seating]}. Bring a layer, and tell your date to bring one too.${b.patio === "unknown" ? " The forecast wasn't out yet, so check the weather the day before." : ""}`]
           : r.seating === "inside" ? ["Table inside."] : []),
+        ...(tableWishLine(b) ? [tableWishLine(b)] : []),
         ...(r.tableLimitMinutes ? [`The table is yours for ${r.tableLimitMinutes} minutes.`] : []),
         ...(r.notes ? [`Notes from the call: ${r.notes}`] : []),
         "Open the calendar invite attached to add it, or to update the event you already have.",
@@ -363,6 +377,18 @@ function resultEmail(rec: DateRecord, b: Booking, url: string) {
     case "refused_ai":
       subject = `Not booked: ${b.venue} doesn't take AI calls`;
       lines = [`${b.venue} asked not to be booked by an AI assistant, so nothing is booked.`, fallback];
+      break;
+    case "set_menu":
+      subject = `Not booked: ${b.venue} has a set menu that day`;
+      lines = [`${b.venue} only has a special or set menu on ${day}, which can change the cost, so Plottie didn't book it.${r.notes ? ` ${r.notes}` : ""}`, fallback];
+      break;
+    case "wish_unavailable":
+      subject = `Not booked: no ${b.seating?.[0]?.toLowerCase() ?? "table you asked for"} at ${b.venue}`;
+      lines = [`${b.venue} couldn't give you ${b.seating?.join(" or ").toLowerCase()} on ${day}, and you asked Plottie not to book without it, so nothing is booked.${r.tableWish?.detail ? ` ${r.tableWish.detail}` : r.notes ? ` ${r.notes}` : ""}`, fallback];
+      break;
+    case "needs_phone":
+      subject = `Not booked: ${b.venue} needs a phone number`;
+      lines = [`${b.venue} needs a phone number to hold the table, and none was given, so nothing is booked.`, fallback];
       break;
     case "wrong_number":
       subject = `Not booked: wrong number for ${b.venue}`;

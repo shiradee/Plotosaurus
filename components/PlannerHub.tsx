@@ -466,6 +466,7 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall }: { rec: DateRecor
         <div className="eyebrow">Plan chosen</div>
         <h2 style={{ fontSize: 22 }}>{plan.title}</h2>
         <p style={{ opacity: 0.85, fontSize: 14 }}>{day} · {plan.startTime}–{plan.endTime} · {plan.totalEstimate}</p>
+        {!waiting && <a href="#calendar" style={{ color: "var(--lime)", fontSize: 14, fontWeight: 600 }}>Add to calendar</a>}
       </div>
 
       <div className="stack-sm">
@@ -479,7 +480,7 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall }: { rec: DateRecor
 
       {/* Calendar and telling your date wait until Plottie's call settles the time. */}
       {waiting ? <p className="muted small">After Plottie&apos;s call: add to your calendar and tell {them}.</p> : <>
-      <div className="stack-sm">
+      <div className="stack-sm" id="calendar" style={{ scrollMarginTop: 16 }}>
         <h3>Add to your calendar</h3>
         <CalendarInvite rec={rec} plan={plan} icsUrl={icsUrl} />
       </div>
