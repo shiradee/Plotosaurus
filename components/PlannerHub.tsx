@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { DateRecord, PartnerStatus } from "@/lib/types";
+import type { DateRecord, PartnerStatus, Plan, StopRef } from "@/lib/types";
+import { MAX_MIXES, MAX_MIX_STOPS, MIN_MIX_STOPS } from "@/lib/mix-limits";
 import { DEADLINES, FEEDBACK_REASONS, OUTFITS, formatDay } from "@/lib/options";
 import { bookingLink, googleCalendarLink } from "@/lib/links";
 import { PlottieHero, Wordmark } from "./Brand";
@@ -45,8 +46,10 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved, can
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Something went wrong. Please try again.");
       router.refresh();
+      return true;
     } catch (e) {
       setError((e as Error).message);
+      return false;
     } finally {
       setAction("");
     }
@@ -78,7 +81,7 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved, can
 
   let body: React.ReactNode;
   if (rec.chosen) body = <Confirmed rec={rec} partnerUrl={partnerUrl} icsUrl={icsUrl} saved={saved} canCall={canCall} />;
-  else if (rec.rounds.length) body = <>{status !== "expired" && <Outcome rec={rec} status={status} />}<Options rec={rec} busy={busy} saving={action === "choose"} onMore={(reasons, text) => post("plans", { reasons, text })} onChoose={(round, index, reveal, shareCost) => post("choose", { round, index, reveal, shareCost })} /></>;
+  else if (rec.rounds.length) body = <>{status !== "expired" && <Outcome rec={rec} status={status} />}<Options rec={rec} busy={busy} action={action} onMore={(reasons, text) => post("plans", { reasons, text })} onMix={(stops, note) => post("mix", { stops, note })} onChoose={(round, index, reveal, shareCost) => post("choose", { round, index, reveal, shareCost })} /></>;
   else if (status === "waiting") body = <Waiting rec={rec} partnerUrl={partnerUrl} busy={busy} onSkip={() => post("plans")} />;
   else body = (
     <div className="stack">
@@ -219,72 +222,173 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
   );
 }
 
-function Options({ rec, busy, saving, onMore, onChoose }: {
-  rec: DateRecord; busy: boolean; saving: boolean;
+type Choose = (round: number, index: number, reveal: "full" | "hints", shareCost: boolean) => void;
+const refKey = (r: StopRef) => `${r.round}-${r.plan}-${r.stop}`;
+
+function Options({ rec, busy, action, onMore, onMix, onChoose }: {
+  rec: DateRecord; busy: boolean; action: string;
   onMore: (reasons: string[], text: string) => void;
-  onChoose: (round: number, index: number, reveal: "full" | "hints", shareCost: boolean) => void;
+  onMix: (stops: StopRef[], note: string) => Promise<boolean>;
+  onChoose: Choose;
 }) {
-  const roundIdx = rec.rounds.length - 1;
-  const round = rec.rounds[roundIdx];
-  const [picking, setPicking] = useState<number | null>(null);
+  // Rounds of three options, oldest first, and the planner's mixes, newest first.
+  const optionRounds = rec.rounds.map((r, i) => ({ r, i })).filter(({ r }) => r.kind !== "mix");
+  const mixes = rec.rounds.map((r, i) => ({ r, i })).filter(({ r }) => r.kind === "mix").reverse();
+  const latest = optionRounds[optionRounds.length - 1];
+  const earlier = optionRounds.slice(0, -1).reverse();
+  const roundNo = optionRounds.length;
+
+  const [picking, setPicking] = useState<string | null>(null);
   const [reasons, setReasons] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [confirmMore, setConfirmMore] = useState(false);
   const [shareCost, setShareCost] = useState(false);
+  const [picks, setPicks] = useState<StopRef[]>([]);
+  const [mixNote, setMixNote] = useState("");
   const them = rec.setup.partnerName;
   const wantsInput = rec.setup.wantsInput;
+  const mixing = action === "mix";
+  const mixesLeft = MAX_MIXES - mixes.length;
 
   if (busy) return <Making />;
 
   const more = () => {
-    if (rec.rounds.length >= 3 && !confirmMore) { setConfirmMore(true); return; }
+    if (roundNo >= 3 && !confirmMore) { setConfirmMore(true); return; }
     setConfirmMore(false);
     onMore(reasons, text);
     setReasons([]);
     setText("");
+    setPicks([]);
     window.scrollTo({ top: 0 });
   };
+
+  const picked = (ref: StopRef) => picks.some((p) => refKey(p) === refKey(ref));
+  const togglePick = (ref: StopRef) => setPicks(picked(ref) ? picks.filter((p) => refKey(p) !== refKey(ref)) : [...picks, ref]);
+  const makeMix = async () => {
+    if (await onMix(picks, mixNote)) {
+      setPicks([]);
+      setMixNote("");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+  const optionName = (round: number, plan: number) => {
+    const n = optionRounds.findIndex((o) => o.i === round);
+    return n === optionRounds.length - 1 ? `Option ${plan + 1}` : `Round ${n + 1}, option ${plan + 1}`;
+  };
+
+  const chooseBox = (round: number, index: number) => {
+    const key = `${round}-${index}`;
+    return picking === key ? (
+      <div className="stack-sm">
+        <p><b>How should {them} find out?</b></p>
+        {rec.setup.payer === "them" && (
+          <label className="check">
+            <input type="checkbox" checked={shareCost} onChange={(e) => setShareCost(e.target.checked)} />
+            <span>Include cost estimate for {them}</span>
+          </label>
+        )}
+        <button className="btn" disabled={action === "choose"} onClick={() => onChoose(round, index, "full", shareCost)}>Share the full plan</button>
+        <button className="btn secondary" disabled={action === "choose"} onClick={() => onChoose(round, index, "hints", shareCost)}>Send hints only (surprise)</button>
+        <button className="btn link" onClick={() => setPicking(null)}>Cancel</button>
+      </div>
+    ) : (
+      <button className="btn" onClick={() => setPicking(key)}>Choose this plan</button>
+    );
+  };
+
+  const mixToggle = (round: number, plan: number) => (stop: number) => {
+    if (mixesLeft <= 0) return null;
+    const ref = { round, plan, stop };
+    const on = picked(ref);
+    const full = !on && picks.length >= MAX_MIX_STOPS;
+    return (
+      <label className={`mix-pick${on ? " on" : ""}`}>
+        <input type="checkbox" checked={on} disabled={full || mixing} onChange={() => togglePick(ref)} />
+        <span>{on ? "In your mix" : "Add to a mix"}</span>
+      </label>
+    );
+  };
+
+  const optionCards = (round: number, plans: Plan[]) => plans.map((plan, i) => (
+    <PlanCard key={`${round}-${i}`} plan={plan} eyebrow={optionName(round, i)} stopFooter={mixToggle(round, i)}>
+      {chooseBox(round, i)}
+    </PlanCard>
+  ));
 
   return (
     <>
       <div className="stack-sm">
         <h1>Plan options</h1>
-        <p className="muted">Only you can see these. Choose one to book.</p>
+        <p className="muted">Only you can see these. Choose one to book, or pick stops from different options and Plottie will put them together into a new plan.</p>
       </div>
       {rec.demo ? (
         <div className="notice stack-sm">
           <p><b>Demo:</b> these are sample plans, so they won&apos;t match every answer. <Link href="/interest">Join the interest list</Link> for plans made for your date.</p>
         </div>
-      ) : round.source === "sample" && <div className="notice">These are sample plans. Real plans need an Anthropic API key on the server.</div>}
-      {roundIdx > 0 && (
-        <div className="notice">Round {roundIdx + 1}. Adjusted for: {[...round.feedbackReasons, round.feedbackText].filter(Boolean).join(", ") || "something different"}.</div>
-      )}
+      ) : latest.r.source === "sample" && <div className="notice">These are sample plans. Real plans need an Anthropic API key on the server.</div>}
 
-      {round.plans.map((plan, i) => (
-        <PlanCard key={i} plan={plan}>
-          {picking === i ? (
-            <div className="stack-sm">
-              <p><b>How should {them} find out?</b></p>
-              {rec.setup.payer === "them" && (
-                <label className="check">
-                  <input type="checkbox" checked={shareCost} onChange={(e) => setShareCost(e.target.checked)} />
-                  <span>Include cost estimate for {them}</span>
-                </label>
-              )}
-              <button className="btn" disabled={saving} onClick={() => onChoose(roundIdx, i, "full", shareCost)}>Share the full plan</button>
-              <button className="btn secondary" disabled={saving} onClick={() => onChoose(roundIdx, i, "hints", shareCost)}>Send hints only (surprise)</button>
-              <button className="btn link" onClick={() => setPicking(null)}>Cancel</button>
-            </div>
-          ) : (
-            <button className="btn" onClick={() => setPicking(i)}>Choose this plan</button>
-          )}
+      {mixes.map(({ r, i }) => (
+        <PlanCard key={i} plan={r.plans[0]} eyebrow="Your mix" lede={
+          <p className="small muted">
+            Made from {r.mixedFrom?.length ?? "your"} stops you picked
+            {r.mixedFrom?.length ? ` (${[...new Set(r.mixedFrom.map((m) => optionName(m.round, m.plan)))].join(", ")})` : ""}.
+            {r.source === "sample" ? " Times are in order but travel isn't checked." : " Plottie set the order, times and travel."}
+            {r.feedbackText ? ` Your note: \u201c${r.feedbackText}\u201d` : ""}
+          </p>
+        }>
+          {chooseBox(i, 0)}
         </PlanCard>
       ))}
+
+      {roundNo > 1 && (
+        <div className="notice">Round {roundNo}. Adjusted for: {[...latest.r.feedbackReasons, latest.r.feedbackText].filter(Boolean).join(", ") || "something different"}.</div>
+      )}
+      {optionCards(latest.i, latest.r.plans)}
+
+      {earlier.map(({ r, i }) => {
+        const n = optionRounds.findIndex((o) => o.i === i) + 1;
+        return (
+          <details key={i} className="earlier">
+            <summary>Earlier options, round {n} ({r.plans.length})</summary>
+            <div className="stack" style={{ marginTop: 12 }}>{optionCards(i, r.plans)}</div>
+          </details>
+        );
+      })}
+
+      {picks.length > 0 && (
+        <div className="card stack mix-panel" id="mix">
+          <div className="stack-sm">
+            <h2>Your mix</h2>
+            <p className="muted small">Plottie puts these stops in order on one day, sets the times and adds travel between them. If there&apos;s a long gap, she may add a short walk or viewpoint. Takes about 20 seconds.</p>
+          </div>
+          <ol className="mix-list">
+            {picks.map((ref) => {
+              const stop = rec.rounds[ref.round].plans[ref.plan].stops[ref.stop];
+              return (
+                <li key={refKey(ref)}>
+                  <span><b>{stop.name}</b><br /><span className="small muted">{optionName(ref.round, ref.plan)} · {stop.time}</span></span>
+                  <button className="btn link" disabled={mixing} onClick={() => togglePick(ref)} aria-label={`Remove ${stop.name}`}>Remove</button>
+                </li>
+              );
+            })}
+          </ol>
+          {picks.length < MIN_MIX_STOPS && <p className="small muted">Pick at least {MIN_MIX_STOPS} stops.</p>}
+          {picks.length >= MAX_MIX_STOPS && <p className="small muted">A mix can have up to {MAX_MIX_STOPS} stops.</p>}
+          <label className="field">Anything Plottie should know? (optional)
+            <input value={mixNote} maxLength={300} disabled={mixing} onChange={(e) => setMixNote(e.target.value)} placeholder="For example: dinner last, and done by 10" />
+          </label>
+          {mixing ? (
+            <p role="status"><b>Putting your stops together&hellip;</b> <span className="muted">about 20 seconds</span></p>
+          ) : (
+            <button className="btn" disabled={picks.length < MIN_MIX_STOPS} onClick={makeMix}>Make a plan from these stops</button>
+          )}
+        </div>
+      )}
 
       {!rec.demo && <div className="card stack">
         <div className="stack-sm">
           <h2>None of these right?</h2>
-          <p className="muted small">Tell us what&apos;s off and we&apos;ll make three new options.</p>
+          <p className="muted small">Tell us what&apos;s off and we&apos;ll make three new options. You can still choose or mix the ones above.</p>
         </div>
         <div className="chips">
           {FEEDBACK_REASONS.map((r) => (
@@ -296,7 +400,7 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
         </label>
         {confirmMore ? (
           <div className="stack-sm">
-            <p>You&apos;ve seen {rec.rounds.length * 3} options. Keep going, or start over with new answers?</p>
+            <p>You&apos;ve seen {roundNo * 3} options. Keep going, or start over with new answers?</p>
             <div className="row">
               <Link className="btn secondary" href="/plan/new">Start over</Link>
               <button className="btn" onClick={more}>Keep going</button>
@@ -307,6 +411,14 @@ function Options({ rec, busy, saving, onMore, onChoose }: {
         )}
         {wantsInput && <p className="muted small">{them} never sees the options you pass on.</p>}
       </div>}
+
+      {picks.length > 0 && <div style={{ height: 64 }} aria-hidden />}
+      {picks.length > 0 && (
+        <div className="mix-bar" role="region" aria-label="Your mix">
+          <span><b>{picks.length} {picks.length === 1 ? "stop" : "stops"}</b> in your mix</span>
+          <button className="btn small" onClick={() => document.getElementById("mix")?.scrollIntoView({ behavior: "smooth", block: "center" })}>Review mix</button>
+        </div>
+      )}
     </>
   );
 }

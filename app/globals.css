@@ -234,3 +234,17 @@ details.tooltip ol { margin: 8px 0 0; padding-left: 20px; }
 .rows details[open] summary span::after { content: " \2039"; }
 .rows .row-body { padding: 0 14px 14px; }
 .rows .row-body.quiet legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Your mix: pick stops from different options */
+.mix-pick { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; font-weight: 600; color: var(--teal); cursor: pointer; width: fit-content; padding: 6px 12px 6px 8px; border: 1.5px solid var(--line); border-radius: 99px; background: #fff; }
+.mix-pick input { width: 18px; height: 18px; accent-color: var(--teal); margin: 0; }
+.mix-pick.on { background: var(--lime-tint); border-color: var(--teal); color: var(--ink); }
+.mix-pick:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+.mix-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0; }
+.mix-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-2); }
+.mix-list li:first-child { border-top: 0; padding-top: 0; }
+.mix-list li .btn.link { flex: none; }
+.mix-panel { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); scroll-margin-bottom: 96px; }
+.mix-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 20; width: min(calc(100% - 24px), 480px); display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--ink); color: #fff; border-radius: 16px; padding: 10px 10px 10px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.18); font-size: 15px; }
+.earlier { border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px; background: #fff; }
+.earlier summary { cursor: pointer; font-weight: 600; }

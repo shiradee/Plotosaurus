@@ -9,7 +9,7 @@ import { costUsd, planModel } from "./spend";
 import { DAY_TRIP_MILES, FAMILIARITY, OUTFITS, PLAY_LEVELS, REGIONS, SCALES, formatDay } from "./options";
 import { sunTimes } from "./sun";
 
-const StopSchema = z.object({
+export const StopSchema = z.object({
   time: z.string().describe('Start time like "6:30 PM"'),
   name: z.string().describe("Real venue or place name, or a short activity name for stay-in stops"),
   kind: z.enum(["food", "drink", "activity", "show", "outdoors", "home", "travel"]),
@@ -24,7 +24,7 @@ const StopSchema = z.object({
   travelFromPrevious: z.string().describe('Travel from the previous stop, e.g. "10 min drive" or "5 min walk". Empty for the first stop.'),
 });
 
-const PlanSchema = z.object({
+export const PlanSchema = z.object({
   title: z.string().describe('Descriptive title of what happens, e.g. "Kayaking in La Jolla, then tacos". No puns.'),
   summary: z.string().describe("One sentence describing the date"),
   date: z.string().describe("YYYY-MM-DD, one of the available dates"),
@@ -69,7 +69,7 @@ Rules:
 - For a sit-down restaurant, cost estimates assume one shared appetizer, two entrees and two drinks (one each), with tax and tip. If alcohol is off, count non-alcoholic drinks. The budget always wins: with a small budget (under about $60 for two), skip sit-down dinners and pick cheap or free things instead, like tacos or a food truck, a shared dessert, a picnic, a free event, a viewpoint or a walk, and estimate what those really cost.
 - Each availability line gives the sunset time for that day. Time any sunset stop to start 20 to 30 minutes before it, and don't plan outdoor views after dark.`;
 
-function describe(rec: DateRecord, c: Combined): string {
+export function describe(rec: DateRecord, c: Combined): string {
   const s = rec.setup;
   const fam = FAMILIARITY.find((f) => f.value === s.familiarity)?.label;
   const play = PLAY_LEVELS[c.playLevel]?.label;
@@ -109,7 +109,7 @@ ${c.slotsNote ? `(${c.slotsNote})` : ""}`;
 
 function feedbackText(rec: DateRecord, reasons: string[], text: string): string {
   if (!rec.rounds.length) return "";
-  const earlier = rec.rounds.flatMap((r) => r.plans.map((p) => `- ${p.title} (${p.stops.map((st) => st.name).join(", ")})`)).join("\n");
+  const earlier = rec.rounds.filter((r) => r.kind !== "mix").flatMap((r) => r.plans.map((p) => `- ${p.title} (${p.stops.map((st) => st.name).join(", ")})`)).join("\n");
   return `\n\nEarlier options the planner passed on (do not repeat these places):\n${earlier}\n\nWhat was off: ${[...reasons, text].filter(Boolean).join("; ") || "not specified"}. Adjust the next three options for this.`;
 }
 
@@ -144,7 +144,7 @@ export async function makePlans(rec: DateRecord, reasons: string[] = [], text = 
   return { ...base, plans, source: "claude", usage };
 }
 
-function clean(p: Plan): Plan {
+export function clean(p: Plan): Plan {
   return { ...p, costLevel: Math.min(4, Math.max(1, Math.round(p.costLevel))) };
 }
 
