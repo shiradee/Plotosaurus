@@ -34,14 +34,16 @@ export function prettyTime(hhmm: string): string {
   return m ? `${h12}:${String(m).padStart(2, "0")} ${suffix}` : `${h12} ${suffix}`;
 }
 
-/** Start-time windows for each time of day. Daytime 9 AM–5 PM, evening 5–11 PM (same as the plan rules). */
-const WINDOW = { daytime: [9 * 60, 17 * 60], evening: [17 * 60, 23 * 60] } as const;
+/** Start-time windows for each time of day, in minutes. Same as the plan rules: daytime 9 AM–5 PM,
+ *  evening 5–11 PM, all day 9 AM–11 PM. Unknown values fall back to all day. */
+const WINDOWS: Record<string, readonly [number, number]> = { daytime: [9 * 60, 17 * 60], evening: [17 * 60, 23 * 60], allday: [9 * 60, 23 * 60] };
+const windowFor = (slot: Slot) => WINDOWS[slot.time] ?? WINDOWS.allday;
 
 /** Markets open on that date for at least 90 minutes inside the time window. */
 function marketsFor(slot: Slot): Omit<EventOption, "id">[] {
   const [y, mo, d] = slot.date.split("-").map(Number);
   const weekday = new Date(Date.UTC(y, mo - 1, d, 12)).getUTCDay();
-  const [w0, w1] = WINDOW[slot.time];
+  const [w0, w1] = windowFor(slot);
   const out: Omit<EventOption, "id">[] = [];
   for (const m of MARKETS) {
     if (m.day !== weekday) continue;
@@ -151,7 +153,7 @@ function inWindow(time: string, slot: Slot) {
   const m = time.match(/^(\d{1,2})(?::(\d{2}))?\s*([AP])M$/);
   if (!m) return false;
   const min = ((Number(m[1]) % 12) + (m[3] === "P" ? 12 : 0)) * 60 + Number(m[2] ?? 0);
-  const [w0, w1] = WINDOW[slot.time];
+  const [w0, w1] = windowFor(slot);
   // Leave room for the event itself: nothing that starts in the last hour of the window.
   return min >= w0 && min <= w1 - 60;
 }
