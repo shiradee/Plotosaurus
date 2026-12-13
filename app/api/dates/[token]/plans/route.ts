@@ -12,7 +12,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const { token } = await params;
   const rec = await findByToken(token, "planner");
   if (!rec) return NextResponse.json({ error: "Plan not found." }, { status: 404 });
-  if (rec.rounds.length >= MAX_ROUNDS) {
+  if (rec.rounds.filter((r) => r.kind !== "mix").length >= MAX_ROUNDS) {
     return NextResponse.json({ error: "You've reached the limit of option rounds for this date. Start a new plan to keep going." }, { status: 429 });
   }
   const ip = clientIp(req);

@@ -120,12 +120,21 @@ export interface Plan {
   travelNote: string;
 }
 
+/** Points at one stop in one option: rec.rounds[round].plans[plan].stops[stop]. */
+export interface StopRef {
+  round: number;
+  plan: number;
+  stop: number;
+}
+
 export interface Round {
   createdAt: string;
   feedbackReasons: string[];
   feedbackText: string;
   plans: Plan[];
   source: "claude" | "sample";
+  kind?: "options" | "mix"; // "mix" = one plan the planner built from stops in earlier options
+  mixedFrom?: StopRef[]; // the stops a mix was made from
   usage?: { model: string; inputTokens: number; outputTokens: number; costUsd: number; seconds: number };
 }
 

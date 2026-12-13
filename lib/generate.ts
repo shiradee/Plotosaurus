@@ -10,7 +10,7 @@ import { FAMILIARITY, OUTFITS, PLAY_LEVELS, REGIONS, SCALES, formatDay } from ".
 import { sunTimes } from "./sun";
 import { eventLines, eventsFor, RADIUS_LOCAL, RADIUS_ROAD_TRIP, type EventOption } from "./events";
 
-const StopSchema = z.object({
+export const StopSchema = z.object({
   time: z.string().describe('Start time like "6:30 PM"'),
   name: z.string().describe("Real venue or place name, or a short activity name for stay-in stops"),
   kind: z.enum(["food", "drink", "activity", "show", "outdoors", "home", "travel"]),
@@ -33,7 +33,7 @@ const StopSchema = z.object({
   }).describe("If booking is reserve_table, buy_tickets or book_activity: a walk-in alternative close by, open at the same time, that needs no tickets or reservation and fits the same budget and settings. All fields empty otherwise."),
 });
 
-const PlanSchema = z.object({
+export const PlanSchema = z.object({
   title: z.string().describe('Descriptive title of what happens, e.g. "Kayaking in La Jolla, then tacos". No puns.'),
   summary: z.string().describe("One sentence describing the date"),
   date: z.string().describe("YYYY-MM-DD, one of the available dates"),
@@ -79,7 +79,7 @@ Rules:
 - For a sit-down restaurant, cost estimates assume one shared appetizer, two entrees and two drinks (one each), with tax and tip. If alcohol is off, count non-alcoholic drinks. The budget always wins: with a small budget (under about $60 for two), skip sit-down dinners and pick cheap or free things instead, like tacos or a food truck, a shared dessert, a picnic, a free event, a viewpoint or a walk, and estimate what those really cost.
 - Each availability line gives the sunset time for that day. Time any sunset stop to start 20 to 30 minutes before it, and don't plan outdoor views after dark.`;
 
-function describe(rec: DateRecord, c: Combined, events: EventOption[]): string {
+export function describe(rec: DateRecord, c: Combined, events: EventOption[] = []): string {
   const s = rec.setup;
   const fam = FAMILIARITY.find((f) => f.value === s.familiarity)?.label;
   const play = PLAY_LEVELS[c.playLevel]?.label;
@@ -121,7 +121,7 @@ ${events.length ? eventLines(events) : "None found. Don't plan around a dated ev
 
 function feedbackText(rec: DateRecord, reasons: string[], text: string): string {
   if (!rec.rounds.length) return "";
-  const earlier = rec.rounds.flatMap((r) => r.plans.map((p) => `- ${p.title} (${p.stops.map((st) => st.name).join(", ")})`)).join("\n");
+  const earlier = rec.rounds.filter((r) => r.kind !== "mix").flatMap((r) => r.plans.map((p) => `- ${p.title} (${p.stops.map((st) => st.name).join(", ")})`)).join("\n");
   return `\n\nEarlier options the planner passed on (do not repeat these places):\n${earlier}\n\nWhat was off: ${[...reasons, text].filter(Boolean).join("; ") || "not specified"}. Adjust the next three options for this.`;
 }
 
@@ -162,7 +162,7 @@ type ParsedPlan = z.infer<typeof PlanSchema>;
 
 /** Swaps Claude's event ids for the event facts from our own data, so dates, times and links can't be made up,
  *  and keeps a backup only on stops that need tickets, a table or a booking. */
-function withEvents(p: ParsedPlan, events: EventOption[]): Plan {
+export function withEvents(p: ParsedPlan, events: EventOption[]): Plan {
   return {
     ...p,
     stops: p.stops.map(({ eventId, backup: b, ...rest }) => {
@@ -178,7 +178,7 @@ function withEvents(p: ParsedPlan, events: EventOption[]): Plan {
   };
 }
 
-function clean<T extends ParsedPlan | Plan>(p: T): T {
+export function clean<T extends ParsedPlan | Plan>(p: T): T {
   return { ...p, costLevel: Math.min(4, Math.max(1, Math.round(p.costLevel))) };
 }
 

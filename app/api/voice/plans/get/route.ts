@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   if (rec.voice?.status === "failed") {
     return NextResponse.json({ status: "failed", result: "Making plans failed. Apologize, and suggest they try again at plotosaur dot u s. You cannot text or email from here." });
   }
-  const round = rec.rounds.at(-1);
+  const round = rec.rounds.filter((r) => r.kind !== "mix").at(-1);
   if (!round) return NextResponse.json({ status: "not_ready", result: "Not ready yet. Hum a little tune or say one short, different line (not \"Almost there\" again), then call get_date_options again. Don't ask new questions." });
   const started = callId ? await kvGet<{ planId: string; code?: string }>(`voicecall-${callId}`) : null;
   const code = started?.planId === rec.plannerToken && started.code ? started.code : await newPlanCode(rec.plannerToken);
