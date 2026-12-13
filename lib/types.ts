@@ -162,7 +162,7 @@ export interface DateRecord {
   calendarInvite?: CalendarInvite; // the emailed invite we can update later
   tickets?: TicketAnswer[]; // the planner's answers for stops that need tickets (Plottie never calls these)
   saved?: { round: number; index: number }[]; // options the planner saved for later
-  copiedFrom?: string; // planner token of the date this one was copied from ("Use on a new day")
+  copiedFrom?: string; // planner token of the date this one was copied from ("Reuse this date")
 }
 
 // ---- Booking calls (Plottie calls a venue to reserve) ----

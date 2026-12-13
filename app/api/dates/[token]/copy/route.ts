@@ -1,4 +1,4 @@
-// "Use on a new day": copies one plan (the chosen one or any option) into a new date, already chosen.
+// "Reuse this date": copies one plan (the chosen one or any option) into a new date, with a new person and day, already chosen.
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { findByToken, newToken, saveDate } from "@/lib/store";
@@ -9,6 +9,7 @@ const Body = z.object({
   round: z.number().int().min(0),
   index: z.number().int().min(0).max(2),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  partnerName: z.string().trim().min(1).max(40).optional(),
 });
 
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
@@ -22,6 +23,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   if (parsed.data.date < today) return NextResponse.json({ error: "Pick today or a later day." }, { status: 400 });
 
   const rec = copyDate(src, plan, parsed.data.date, { id: newToken(9), planner: newToken(), partner: newToken() });
+  if (parsed.data.partnerName) rec.setup.partnerName = parsed.data.partnerName;
   const email = await currentEmail();
   if (email && (!src.ownerEmail || src.ownerEmail === email)) rec.ownerEmail = email;
   await saveDate(rec);

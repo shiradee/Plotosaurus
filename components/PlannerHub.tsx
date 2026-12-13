@@ -13,7 +13,7 @@ import SurfingPlottie from "./SurfingPlottie";
 import { rememberDate } from "@/lib/device";
 import { CalendarInvite, ReservationRow } from "./BookingCall";
 import { LAYER_TIP, canPickAnother, isActive, isOutside, planWithBookings } from "@/lib/booking-shared";
-import { CopyToDay, SaveOption } from "./PlanActions";
+import { ReuseDate, SaveOption } from "./PlanActions";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -564,7 +564,7 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall, onOptions }: { rec
             <div className="stack-sm">
               <Link className="btn" href="/plan/new">Plan another date</Link>
               <Link className="btn secondary" href="/dates">See my dates</Link>
-              <CopyToDay token={rec.plannerToken} round={rec.chosen!.round} index={rec.chosen!.index} />
+              <ReuseDate token={rec.plannerToken} round={rec.chosen!.round} index={rec.chosen!.index} partnerName={them} />
             </div>
             <p className="small">After your date, <Link href={`/feedback?r=planner&d=${encodeURIComponent(rec.plannerToken)}`}>tell us how it went</Link>.</p>
           </>

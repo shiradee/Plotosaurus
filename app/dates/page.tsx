@@ -11,7 +11,7 @@ import { currentEmail, getUserDates } from "@/lib/auth";
 import { findByToken } from "@/lib/store";
 import { effectiveStatus } from "@/lib/merge";
 import { formatDay } from "@/lib/options";
-import { CopyToDay } from "@/components/PlanActions";
+import { ReuseDate } from "@/components/PlanActions";
 import type { DateRecord } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -66,12 +66,7 @@ export default async function MyDates({ searchParams }: { searchParams: Promise<
                         <Link href={`/p/${r.plannerToken}`} style={{ textDecoration: "none", color: "inherit" }}>
                           <span><b>{label}</b><span>{chosen ? `With ${r.setup.partnerName}. ` : ""}{statusText(r)}</span></span>
                         </Link>
-                        {chosen && (
-                          <div className="row-links">
-                            <CopyToDay token={r.plannerToken} round={r.chosen!.round} index={r.chosen!.index} className="btn link small-link" />
-                            <Link href={`/plan/new?again=${r.plannerToken}`} className="small" style={{ fontWeight: 600 }}>Plan this again</Link>
-                          </div>
-                        )}
+                        {chosen && <ReuseDate token={r.plannerToken} round={r.chosen!.round} index={r.chosen!.index} partnerName={r.setup.partnerName} className="btn link small-link" />}
                       </div>
                       <FavoriteButton token={r.plannerToken} initial={!!r.favorite} label={label} />
                     </div>
@@ -81,7 +76,7 @@ export default async function MyDates({ searchParams }: { searchParams: Promise<
             ) : (
               <p className="muted">{favOnly ? "No favorites yet. Tap the star next to a date to save it here." : "You haven\u2019t planned any dates yet."}</p>
             )}
-            {recs.length > 0 && !favOnly && <p className="muted small">Star a date to find it again. &ldquo;Copy to a new day&rdquo; keeps the same plan. &ldquo;Plan this again&rdquo; makes new plans from the same answers.</p>}
+            {recs.length > 0 && !favOnly && <p className="muted small">Star a date to find it again.</p>}
           </div>
         ) : (
           <div className="card stack">
@@ -101,7 +96,7 @@ export default async function MyDates({ searchParams }: { searchParams: Promise<
                 <div key={`${r.plannerToken}-${round}-${index}`} className="choice" style={{ display: "grid", gap: 4 }}>
                   <span><b>{plan!.title}</b><span>From your date with {r.setup.partnerName}. {plan!.totalEstimate}</span></span>
                   <div className="row-links">
-                    <CopyToDay token={r.plannerToken} round={round} index={index} className="btn link small-link" />
+                    <ReuseDate token={r.plannerToken} round={round} index={index} partnerName={r.setup.partnerName} className="btn link small-link" />
                     <Link href={`/p/${r.plannerToken}`} className="small" style={{ fontWeight: 600 }}>Open date</Link>
                   </div>
                 </div>

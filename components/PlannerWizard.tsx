@@ -2,12 +2,9 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { PersonAnswers, PlannerSetup } from "@/lib/types";
-import { DISTANCES, FAMILIARITY, ROUTES, OUTFITS, PAYERS, PLAY_LEVELS, SCALES, SETTINGS, STYLE_PRESETS, normalizeDistance } from "@/lib/options";
+import { DISTANCES, FAMILIARITY, ROUTES, OUTFITS, PAYERS, PLAY_LEVELS, SCALES, SETTINGS, STYLE_PRESETS } from "@/lib/options";
 import { Wordmark } from "./Brand";
 import { BUDGET_PRESETS, Availability, ChoiceList, MoneyInput, NeedsRows, PreferencesFields, Progress, emptyAnswers } from "./Fields";
-
-/** Prefill for "Plan this again": the earlier date's answers, with no day picked yet. */
-export interface AgainStart { title: string; setup: PlannerSetup; answers: PersonAnswers; budgetGuess?: number }
 
 type StepId = "about" | "when" | "style";
 
@@ -31,11 +28,11 @@ const initialSetup: PlannerSetup = {
   deadlineHours: 24,
 };
 
-export default function PlannerWizard({ needsInviteCode, startInDemo = false, again }: { needsInviteCode: boolean; startInDemo?: boolean; again?: AgainStart }) {
+export default function PlannerWizard({ needsInviteCode, startInDemo = false }: { needsInviteCode: boolean; startInDemo?: boolean }) {
   const router = useRouter();
-  const [setup, setSetupState] = useState<PlannerSetup>(() => (again ? { ...again.setup, distance: normalizeDistance(again.setup.distance), overBudget: false, overBudgetMax: undefined, overBudgetNoLimit: undefined } : initialSetup));
-  const [answers, setAnswersState] = useState<PersonAnswers>(again?.answers ?? emptyAnswers());
-  const [budgetGuess, setBudgetGuess] = useState<number | undefined>(again?.budgetGuess);
+  const [setup, setSetupState] = useState<PlannerSetup>(initialSetup);
+  const [answers, setAnswersState] = useState<PersonAnswers>(emptyAnswers());
+  const [budgetGuess, setBudgetGuess] = useState<number | undefined>();
   const [inviteCode, setInviteCode] = useState("");
   const [demo, setDemo] = useState(startInDemo);
   const [i, setI] = useState(0);
@@ -119,12 +116,6 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false, ag
       <div className="stack" style={{ gap: 24 }}>
         {step === "about" && (
           <>
-            {again && (
-              <div className="notice stack-sm">
-                <p><b>Same places, new day?</b></p>
-                <p className="small">We filled in your answers from &ldquo;{again.title}&rdquo;. Pick a new day on the next step, and change anything else, like who the date is with.</p>
-              </div>
-            )}
             <h1>About the date</h1>
             <div className="stack-sm">
               <label className="field">Your first name
