@@ -2,12 +2,101 @@
 // One reservation row on the "Plan chosen" screen: Book online, or have Plottie call the venue.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Booking, DateRecord, Plan } from "@/lib/types";
+import type { Booking, DateRecord, Plan, TicketStatus } from "@/lib/types";
 import { bookingLink, googleCalendarLink, mapsLink } from "@/lib/links";
-import { MAX_TRIES_PER_STOP, QUIET_WINDOWS, SEATING_LABEL, isActive, isOutside, statusLine } from "@/lib/booking-shared";
+import { MAX_TRIES_PER_STOP, QUIET_WINDOWS, SEATING_LABEL, canPickAnother, isActive, isOutside, statusLine, ticketAnswer, ticketsPending } from "@/lib/booking-shared";
 import { ChoiceList } from "./Fields";
 
 export function ReservationRow({ rec, plan, stopIndex, canCall, last }: { rec: DateRecord; plan: Plan; stopIndex: number; canCall: boolean; last: boolean }) {
+  if (plan.stops[stopIndex].booking === "buy_tickets") return <TicketRow rec={rec} plan={plan} stopIndex={stopIndex} last={last} />;
+  return <TableRow rec={rec} plan={plan} stopIndex={stopIndex} canCall={canCall} last={last} />;
+}
+
+const fit = { flex: "1 1 auto" }; // buttons size to their words, then share the row
+const rowStyle = (last: boolean) => ({ gap: 6, paddingBottom: last ? 0 : 12, borderBottom: last ? 0 : "1px solid var(--line-2)" });
+
+/** A stop that needs tickets. Plottie never calls these: picking seats and paying by card is the planner's task. */
+function TicketRow({ rec, plan, stopIndex, last }: { rec: DateRecord; plan: Plan; stopIndex: number; last: boolean }) {
+  const router = useRouter();
+  const stop = plan.stops[stopIndex];
+  const online = bookingLink(stop, plan.date);
+  const answer = ticketAnswer(rec.tickets, stopIndex);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  // "Did you get the tickets?" shows after the planner taps Buy tickets, and again until they answer Yes.
+  const askKey = `tickets-${rec.plannerToken}-${stopIndex}`;
+  const [asking, setAsking] = useState(false);
+  useEffect(() => { setAsking(answer === "not_yet" || localStorage.getItem(askKey) === "1"); }, [askKey, answer]);
+  const startAsking = () => { localStorage.setItem(askKey, "1"); setTimeout(() => setAsking(true), 500); };
+
+  async function save(status: TicketStatus) {
+    setSaving(true);
+    setError("");
+    const res = await fetch(`/api/dates/${rec.plannerToken}/tickets`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ stop: stopIndex, status }) }).catch(() => null);
+    const data = await res?.json().catch(() => ({}));
+    setSaving(false);
+    if (!res?.ok) return setError(data?.error ?? "Something went wrong. Please try again.");
+    if (status === "bought" || status === "backup") localStorage.removeItem(askKey);
+    router.refresh();
+  }
+  async function pickAnother() {
+    setSaving(true);
+    const res = await fetch(`/api/dates/${rec.plannerToken}/choose`, { method: "DELETE" }).catch(() => null);
+    const data = await res?.json().catch(() => ({}));
+    setSaving(false);
+    if (!res?.ok) return setError(data?.error ?? "Something went wrong. Please try again.");
+    router.refresh();
+  }
+
+  return (
+    <div className="stack-sm" style={rowStyle(last)}>
+      <p><b>{stop.time} · {stop.name}</b></p>
+      {answer === "bought" && (
+        <div className="card lime row" style={{ padding: "10px 12px", justifyContent: "space-between" }} role="status">
+          <span className="small" style={{ fontWeight: 600 }}>Tickets: got ’em</span>
+          <button style={fit} className="btn small secondary" onClick={() => save("not_yet")} disabled={saving}>Change</button>
+        </div>
+      )}
+      {answer === "backup" && stop.backup && (
+        <div className="notice" style={{ padding: "10px 12px" }} role="status">
+          <p className="small"><b>Switched to the backup:</b> {stop.backup.name}, {stop.backup.area}</p>
+        </div>
+      )}
+      {answer !== "bought" && answer !== "backup" && (
+        <>
+          <div className="row" style={{ alignItems: "center" }}>
+            <span className="tag" style={{ flex: "none" }}>Your task</span>
+            {online && <a className="btn small" href={online.href} target="_blank" rel="noopener noreferrer" onClick={startAsking}>Buy tickets</a>}
+          </div>
+          {asking && answer !== "new_option" && (
+            <div className="card stack-sm" style={{ padding: 12 }}>
+              <p><b>Did you get the tickets?</b></p>
+              <div className="row" style={{ flexWrap: "wrap" }}>
+                <button style={fit} className="btn small" onClick={() => save("bought")} disabled={saving}>Yes</button>
+                <button style={fit} className="btn small secondary" onClick={() => save("not_yet")} disabled={saving}>Not yet</button>
+                <button style={fit} className="btn small secondary" onClick={() => save("new_option")} disabled={saving}>Need new option</button>
+              </div>
+            </div>
+          )}
+          {answer === "new_option" && (
+            <div className="card stack-sm" style={{ padding: 12 }}>
+              {stop.backup && <p className="small"><b>Backup:</b> {stop.backup.name}, {stop.backup.area}. {stop.backup.description}</p>}
+              <div className="row" style={{ flexWrap: "wrap" }}>
+                {stop.backup && <button style={fit} className="btn small" onClick={() => save("backup")} disabled={saving}>Use backup</button>}
+                {canPickAnother(rec) && <button style={fit} className="btn small secondary" onClick={pickAnother} disabled={saving}>Pick another plan</button>}
+                <button style={fit} className="btn small secondary" onClick={() => save("not_yet")} disabled={saving}>Back</button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+      {error && <div className="error" role="alert">{error}</div>}
+    </div>
+  );
+}
+
+function TableRow({ rec, plan, stopIndex, canCall, last }: { rec: DateRecord; plan: Plan; stopIndex: number; canCall: boolean; last: boolean }) {
   const stop = plan.stops[stopIndex];
   const online = bookingLink(stop, plan.date);
   const mine = (rec.bookings ?? []).filter((b) => b.stop === stopIndex);
@@ -25,8 +114,9 @@ export function ReservationRow({ rec, plan, stopIndex, canCall, last }: { rec: D
   const stopAsking = () => { localStorage.removeItem(askKey); setAsking(false); };
 
   return (
-    <div className="stack-sm" style={{ gap: 6, paddingBottom: last ? 0 : 12, borderBottom: last ? 0 : "1px solid var(--line-2)" }}>
+    <div className="stack-sm" style={rowStyle(last)}>
       <p><b>{stop.time} · {stop.name}</b></p>
+      {!busy && ticketsPending(plan, rec.tickets) && <p className="small muted">Get tickets first. If unavailable, you can change plans.</p>}
       {stop.bookingTip && !busy && <div className="tip">{stop.bookingTip}</div>}
       {latest && <BookingStatus b={latest} />}
       {asking && !open && (

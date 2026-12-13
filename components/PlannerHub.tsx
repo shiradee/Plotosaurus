@@ -433,7 +433,7 @@ function Options({ rec, busy, action, onMore, onMix, onChoose }: {
 function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall }: { rec: DateRecord; partnerUrl: string; icsUrl: string; saved: boolean; canCall: boolean }) {
   const { copied, copy } = useCopy();
   const original = rec.rounds[rec.chosen!.round].plans[rec.chosen!.index];
-  const plan = planWithBookings(original, rec.bookings); // booked times swapped in
+  const plan = planWithBookings(original, rec.bookings, rec.tickets); // booked times swapped in
   const layer = (rec.bookings ?? []).some(isOutside) ? ` ${LAYER_TIP}` : "";
   const them = rec.setup.partnerName;
   const day = formatDay(plan.date);
@@ -455,7 +455,9 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall }: { rec: DateRecor
   const update = told
     ? [told.start !== plan.startTime ? `Small change: we're now starting at ${plan.startTime} on ${day}.` : "", !told.layer && layer ? LAYER_TIP : ""].filter(Boolean).join(" ")
     : "";
-  const bookable = original.stops.map((s, i) => ({ s, i })).filter(({ s }) => bookingLink(s, original.date) || s.booking === "reserve_table");
+  // Ticket stops first: a sold-out show can change the whole date.
+  const bookable = original.stops.map((s, i) => ({ s, i })).filter(({ s }) => bookingLink(s, original.date) || s.booking === "reserve_table")
+    .sort((a, b) => Number(b.s.booking === "buy_tickets") - Number(a.s.booking === "buy_tickets"));
 
   return (
     <>

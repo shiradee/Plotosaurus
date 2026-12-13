@@ -1,5 +1,5 @@
 // Booking calls: rules and helpers that both the server and the planner's screen use.
-import type { Booking, BookingStatus, Plan } from "./types";
+import type { Booking, BookingStatus, Plan, Stop, TicketAnswer, TicketStatus } from "./types";
 import { TZ } from "./options";
 import { to24 } from "./links";
 
@@ -115,9 +115,33 @@ export const SEATING_LABEL: Record<string, string> = { inside: "Inside", patio: 
 export const isOutside = (b: Booking) => b.status === "booked" && (b.result?.seating === "patio" || b.result?.seating === "covered_patio");
 export const LAYER_TIP = "Bring a layer, part of the evening is outside.";
 
-/** The chosen plan with booked times swapped in, for the calendar and the message to the partner. */
-export function planWithBookings(plan: Plan, bookings: Booking[] = []): Plan {
-  const stops = plan.stops.map((s, i) => {
+/** The planner's latest ticket answer for a stop, if any. */
+export function ticketAnswer(tickets: TicketAnswer[] = [], stop: number): TicketStatus | undefined {
+  return [...tickets].reverse().find((t) => t.stop === stop)?.status;
+}
+
+/** True while a ticket stop in the plan has no "Yes" and no switch to its backup. */
+export function ticketsPending(plan: Plan, tickets: TicketAnswer[] = []): boolean {
+  return plan.stops.some((s, i) => s.booking === "buy_tickets" && !["bought", "backup"].includes(ticketAnswer(tickets, i) ?? ""));
+}
+
+/** "Pick another plan" is offered only while nothing is booked, being booked, or in the planner's calendar. */
+export function canPickAnother(rec: { bookings?: Booking[]; calendarInvite?: unknown }): boolean {
+  return !rec.calendarInvite && !(rec.bookings ?? []).some((b) => isActive(b) || b.status === "booked");
+}
+
+/** A stop replaced by its backup: same time, walk-in, no tickets. */
+function toBackup(s: Stop): Stop {
+  const b = s.backup!;
+  return { ...s, name: b.name, area: b.area, description: b.description, costEstimate: b.costEstimate, mapsQuery: b.mapsQuery, booking: "walk_in", bookingTip: "", phone: "", event: undefined, backup: undefined };
+}
+
+/** The chosen plan with booked times, ticket answers and backups swapped in, for the calendar and the message to the partner. */
+export function planWithBookings(plan: Plan, bookings: Booking[] = [], tickets: TicketAnswer[] = []): Plan {
+  const stops = plan.stops.map((s0, i) => {
+    const t = s0.booking === "buy_tickets" ? ticketAnswer(tickets, i) : undefined;
+    if (t === "backup" && s0.backup) return toBackup(s0);
+    const s = t === "bought" ? { ...s0, ticketsBought: true } : s0;
     const b = bookings.find((x) => x.stop === i && x.status === "booked");
     if (!b?.result?.bookedTime) return s;
     const seat = SEATING_LABEL[b.result.seating ?? "unknown"];

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { findByToken, saveDate } from "@/lib/store";
+import { canPickAnother } from "@/lib/booking-shared";
 
 const Body = z.object({ round: z.number().int().min(0), index: z.number().int().min(0).max(2), reveal: z.enum(["full", "hints"]), shareCost: z.boolean().optional() });
 
@@ -16,3 +17,17 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   await saveDate(rec);
   return NextResponse.json({ ok: true });
 }
+
+/** "Pick another plan": un-chooses the plan. Only while nothing is booked, being booked, or in the planner's calendar. */
+export async function DELETE(_req: Request, { params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
+  const rec = await findByToken(token, "planner");
+  if (!rec?.chosen) return NextResponse.json({ error: "Plan not found." }, { status: 404 });
+  if (!canPickAnother(rec)) return NextResponse.json({ error: "This plan has a reservation or a calendar invite, so it can't be swapped here." }, { status: 400 });
+  rec.chosen = undefined;
+  rec.tickets = [];
+  rec.bookings = [];
+  await saveDate(rec);
+  return NextResponse.json({ ok: true });
+}
+

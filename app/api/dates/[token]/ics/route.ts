@@ -7,7 +7,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const { token } = await params;
   const rec = (await findByToken(token, "planner")) ?? (await findByToken(token, "partner"));
   if (!rec?.chosen) return new Response("Not found", { status: 404 });
-  const plan = planWithBookings(rec.rounds[rec.chosen.round].plans[rec.chosen.index], rec.bookings);
+  const plan = planWithBookings(rec.rounds[rec.chosen.round].plans[rec.chosen.index], rec.bookings, rec.tickets);
   const isPartner = rec.partnerToken === token;
   const title = isPartner && rec.chosen.reveal === "hints" ? `Date with ${rec.setup.plannerName}` : plan.title;
   return new Response(icsFile(plan, rec.id, title), {

@@ -44,7 +44,7 @@ function endDate(plan: Plan): string {
 }
 
 function details(plan: Plan): string {
-  return [plan.summary, "", ...plan.stops.map((s) => `${s.time} · ${s.name}${s.area ? ` (${s.area})` : ""}`), "", "Planned with Plotosaurus"].join("\n");
+  return [plan.summary, "", ...plan.stops.map((s) => `${s.time} · ${s.name}${s.area ? ` (${s.area})` : ""}${s.booking === "buy_tickets" ? ` · Tickets: ${s.ticketsBought ? "got ’em" : "not yet"}` : ""}`), "", "Planned with Plotosaurus"].join("\n");
 }
 
 export function googleCalendarLink(plan: Plan, title = plan.title): string {
