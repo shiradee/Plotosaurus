@@ -2,6 +2,12 @@ import type { Plan } from "@/lib/types";
 import { bookingLink, mapsLink } from "@/lib/links";
 import { formatDay } from "@/lib/options";
 
+const BACKUP_LEAD: Partial<Record<string, string>> = {
+  buy_tickets: "If it's sold out",
+  reserve_table: "If there's no table",
+  book_activity: "If it's fully booked",
+};
+
 export function PlanCard({ plan, showCost = true, showBooking = true, eyebrow, lede, stopFooter, children }: {
   plan: Plan; showCost?: boolean; showBooking?: boolean;
   eyebrow?: React.ReactNode; // label above the title, e.g. "Option 2" or "Your mix"
@@ -38,13 +44,29 @@ export function PlanCard({ plan, showCost = true, showBooking = true, eyebrow, l
                   <span className="stop-area"> · {s.area}{showCost && s.costEstimate ? ` · ${s.costEstimate}` : ""}</span>
                 </span>
               </div>
+              {s.event && (
+                <p className="small">
+                  <span className="tag">Event</span>
+                  Happening {formatDay(s.event.date)}, {s.event.endTime ? `${s.event.time} to ${s.event.endTime}` : s.event.time}
+                  {showCost && ` · ${s.event.ticketed ? s.event.price : "Free, no tickets"}`}
+                </p>
+              )}
               <p className="small" style={{ color: "var(--ink-2)" }}>{s.description}</p>
               {s.playPrompt && <p className="small"><span className="tag">Game</span>{s.playPrompt}</p>}
               {showBooking && s.bookingTip && <div className="tip"><b>Booking tip:</b> {s.bookingTip}</div>}
-              {(maps || book) && (
+              {showBooking && s.backup && (
+                <p className="small">
+                  <span className="tag">Backup</span>
+                  {BACKUP_LEAD[s.booking] ?? "If you can't book it"}: <b>{s.backup.name}</b>
+                  {" "}· {s.backup.area}{showCost && s.backup.costEstimate ? ` · ${s.backup.costEstimate}` : ""}. {s.backup.description}
+                  {s.backup.mapsQuery && <> <a href={mapsLink({ ...s, mapsQuery: s.backup.mapsQuery })!} target="_blank" rel="noopener noreferrer">Map</a></>}
+                </p>
+              )}
+              {(maps || book || s.event) && (
                 <div className="links">
                   {maps && <a href={maps} target="_blank" rel="noopener noreferrer">Open in Google Maps</a>}
                   {book && <a href={book.href} target="_blank" rel="noopener noreferrer">{book.label}</a>}
+                  {s.event?.source === "farmers_market" && <a href={s.event.url} target="_blank" rel="noopener noreferrer">From the County farmers market list</a>}
                 </div>
               )}
               {stopFooter?.(i)}

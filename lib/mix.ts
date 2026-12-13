@@ -5,7 +5,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { DateRecord, Plan, Round, Stop, StopRef } from "./types";
 import { combine } from "./merge";
 import { costUsd, planModel } from "./spend";
-import { PlanSchema, clean, describe } from "./generate";
+import { PlanSchema, clean, describe, withEvents } from "./generate";
 
 export { MAX_MIXES, MAX_MIX_STOPS, MIN_MIX_STOPS } from "./mix-limits";
 
@@ -50,7 +50,7 @@ function picksText(picks: PickedStop[]): string {
   return picks
     .map((p, i) => {
       const s = p.stop;
-      return `${i + 1}. ${s.name} (${s.kind}, ${s.area}). Was planned for ${p.plan.date} at ${s.time} in "${p.plan.title}". ${s.description} Cost: ${s.costEstimate || "unknown"}. Booking: ${s.booking}${s.bookingTip ? `; tip: ${s.bookingTip}` : ""}. mapsQuery: ${s.mapsQuery || "(none)"}. phone: ${s.phone || "(none)"}. Play prompt: ${s.playPrompt || "(none)"}`;
+      return `${i + 1}. ${s.name} (${s.kind}, ${s.area}). Was planned for ${p.plan.date} at ${s.time} in "${p.plan.title}". ${s.description} Cost: ${s.costEstimate || "unknown"}. Booking: ${s.booking}${s.bookingTip ? `; tip: ${s.bookingTip}` : ""}. mapsQuery: ${s.mapsQuery || "(none)"}. phone: ${s.phone || "(none)"}. Play prompt: ${s.playPrompt || "(none)"}${s.event ? `. This is a dated event: it happens only on ${s.event.date} at ${s.event.time}${s.event.endTime ? ` to ${s.event.endTime}` : ""}, so the plan must use that date and time` : ""}`;
     })
     .join("\n");
 }
@@ -79,10 +79,27 @@ export async function makeMix(rec: DateRecord, picks: PickedStop[], note = ""): 
     }],
   });
   if (response.stop_reason === "refusal" || !response.parsed_output) throw new Error("Couldn't put these stops together. Please try again.");
-  const plan = clean(response.parsed_output as Plan);
+  const plan = carryOver(withEvents(clean(response.parsed_output), []), picks);
   const { input_tokens, output_tokens } = response.usage;
   const usage = { model: response.model, inputTokens: input_tokens, outputTokens: output_tokens, costUsd: costUsd(response.model, input_tokens, output_tokens), seconds: Math.round((Date.now() - started) / 1000) };
   return { ...base, plans: [plan], source: "claude", usage };
+}
+
+/** Picked stops keep their event facts and backup from the original plan; Claude's new backup is used only when there was none. */
+function carryOver(plan: Plan, picks: PickedStop[]): Plan {
+  return {
+    ...plan,
+    stops: plan.stops.map((s) => {
+      const from = picks.find((p) => p.stop.name === s.name)?.stop;
+      if (!from) return s;
+      const event = from.event && from.event.date === plan.date ? from.event : undefined;
+      return {
+        ...s,
+        ...(event ? { event, booking: from.booking } : {}),
+        ...(from.backup ? { backup: from.backup } : {}),
+      };
+    }),
+  };
 }
 
 /** Demo and no-key fallback: joins the stops in time order on the first stop's day, without checking travel. */
