@@ -2,6 +2,17 @@
 import type { DateRecord, PersonAnswers, Slot, YesNo } from "./types";
 import { slotKey } from "./options";
 
+/** Times both people picked. All day overlaps with Daytime or Evening on the same date. */
+export function overlap(a: Slot[], b: Slot[]): Slot[] {
+  const out = new Map<string, Slot>();
+  for (const x of a) for (const y of b) {
+    if (x.date !== y.date) continue;
+    const time = x.time === y.time ? x.time : x.time === "allday" ? y.time : y.time === "allday" ? x.time : null;
+    if (time) { const s = { date: x.date, time }; out.set(slotKey(s), s); }
+  }
+  return [...out.values()];
+}
+
 export interface Combined {
   usesPartner: boolean;
   scales: PersonAnswers["scales"];
@@ -51,8 +62,7 @@ export function combine(rec: DateRecord): Combined {
   let slots = p.availability;
   let slotsNote = "";
   if (q && q.availability.length) {
-    const theirs = new Set(q.availability.map(slotKey));
-    const both = p.availability.filter((s) => theirs.has(slotKey(s)));
+    const both = overlap(p.availability, q.availability);
     if (both.length) slots = both;
     else slotsNote = "No overlapping times, so plans use the planner's times.";
   }

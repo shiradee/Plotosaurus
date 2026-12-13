@@ -98,9 +98,9 @@ legend { font-weight: 600; font-size: 15px; padding: 0; margin-bottom: 8px; }
 .scale-stops button { height: 40px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; font: inherit; font-size: 13px; color: var(--muted); }
 .scale-stops button[aria-pressed=true] { background: var(--teal); border-color: var(--teal); color: #fff; font-weight: 700; }
 
-.avail { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 8px; align-items: center; }
+.avail { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: 6px 6px; align-items: center; }
 .avail .day { font-size: 14px; font-weight: 500; }
-.avail .chip { min-width: 92px; }
+.avail .chip { min-width: 0; padding-left: 10px; padding-right: 10px; }
 
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
 .toggle input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--teal); flex: none; }
@@ -222,3 +222,15 @@ details.tooltip ol { margin: 8px 0 0; padding-left: 20px; }
 .way.primary .way-icon { background: rgba(255,255,255,.16); color: #fff; }
 .way.primary .way-text span { color: rgba(255,255,255,.9); }
 .way:focus-visible { outline: 3px solid #173F47; outline-offset: 2px; }
+
+/* Collapsed rows for must-follow needs */
+.rows { background: var(--card); border: 1px solid var(--line); border-radius: 14px; }
+.rows details { border-top: 1px solid var(--line-2); }
+.rows details:first-child { border-top: 0; }
+.rows summary { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; font-weight: 600; }
+.rows summary::-webkit-details-marker { display: none; }
+.rows summary span { font-weight: 400; color: var(--muted); font-size: 14px; text-align: right; }
+.rows summary span::after { content: " \203A"; }
+.rows details[open] summary span::after { content: " \2039"; }
+.rows .row-body { padding: 0 14px 14px; }
+.rows .row-body.quiet legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

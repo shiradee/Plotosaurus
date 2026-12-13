@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { DateRecord, PartnerStatus } from "@/lib/types";
-import { FEEDBACK_REASONS, OUTFITS, formatDay } from "@/lib/options";
+import { DEADLINES, FEEDBACK_REASONS, OUTFITS, formatDay } from "@/lib/options";
 import { bookingLink, googleCalendarLink } from "@/lib/links";
 import { PlottieHero, Wordmark } from "./Brand";
 import { PlanCard } from "./PlanCard";
@@ -149,34 +149,70 @@ function Outcome({ rec, status }: { rec: DateRecord; status: PartnerStatus }) {
 function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUrl: string; busy: boolean; onSkip: () => void }) {
   const them = rec.setup.partnerName;
   const { copied, copy } = useCopy();
-  const text = `${rec.setup.message ? rec.setup.message + "\n\n" : ""}Add your preferences for our date here (about 2 minutes, no account needed): ${partnerUrl}`;
+  const [message, setMessage] = useState(rec.setup.message);
+  const [hours, setHours] = useState(rec.setup.deadlineHours);
+  const [deadline, setDeadline] = useState(rec.deadline!);
+  const [saved, setSaved] = useState({ message: rec.setup.message, hours: rec.setup.deadlineHours });
+  const [saveError, setSaveError] = useState("");
+  const text = `${message.trim() ? message.trim() + "\n\n" : ""}Add your preferences for our date here (about 2 minutes, no account needed): ${partnerUrl}`;
+
+  // The partner link shows the saved message and deadline, so save before anything is sent.
+  const save = async (next = { message, hours }) => {
+    if (next.message === saved.message && next.hours === saved.hours) return true;
+    const r = await fetch(`/api/dates/${rec.plannerToken}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: next.message, deadlineHours: next.hours }) }).catch(() => null);
+    if (!r || !r.ok) { setSaveError("Couldn't save the message and deadline. Try again."); return false; }
+    const data = await r.json();
+    setDeadline(data.deadline);
+    setSaved(next);
+    setSaveError("");
+    return true;
+  };
   const share = async () => {
+    if (!(await save())) return;
     if (navigator.share) { try { await navigator.share({ text }); } catch { /* cancelled */ } }
     else copy("text", text);
+  };
+  const textThem = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    if (await save()) window.location.href = smsHref(text);
   };
   if (busy) return <Making />;
   return (
     <>
       <PlottieHero scene="mailbox" />
-      <h1>Waiting for {them}&apos;s answers</h1>
+      <h1>Send {them} the link</h1>
+      <p className="lede">{them} answers a few questions, about 2 minutes. No account needed.</p>
+
+      <label className="field">Message <span className="hint">Optional. Shown at the top of their link.</span>
+        <textarea value={message} maxLength={500} placeholder="Want to go out this week? Tell me what you're in the mood for." onChange={(e) => setMessage(e.target.value)} onBlur={() => save()} />
+      </label>
+      <fieldset>
+        <legend>Response deadline</legend>
+        <div className="chips">
+          {DEADLINES.map((d) => (
+            <button key={d.value} type="button" className="chip" aria-pressed={hours === d.value} onClick={() => { setHours(d.value); save({ message, hours: d.value }); }}>{d.label}</button>
+          ))}
+        </div>
+        <p className="small muted" style={{ margin: 0 }}>Due {when(deadline)}. If {them} doesn&apos;t respond in time, plans use your answers.</p>
+      </fieldset>
+
+      <div className="stack-sm">
+        <div className="sms">{text}</div>
+        {saveError && <div className="error" role="alert">{saveError}</div>}
+        <div className="row">
+          <a className="btn" href={smsHref(text)} onClick={textThem}>Text {them}</a>
+          <button className="btn secondary" onClick={share}>{copied === "text" ? "Copied" : "Share or copy"}</button>
+        </div>
+        <button className="btn link" onClick={async () => { if (await save()) copy("link", partnerUrl); }}>{copied === "link" ? "Link copied" : "Copy link only"}</button>
+      </div>
+
       <div className="card">
         <dl className="kv">
           <dt>Link created</dt><dd>{when(rec.createdAt)}</dd>
-          <dt>Deadline</dt><dd>{when(rec.deadline!)}</dd>
           <dt>Status</dt><dd>Not answered yet</dd>
         </dl>
       </div>
-      <p className="muted">If {them} doesn&apos;t respond by the deadline, plans will use your preferences. This page updates on its own.</p>
-
-      <div className="stack-sm">
-        <h3>Send {them} the link</h3>
-        <div className="sms">{text}</div>
-        <div className="row">
-          <a className="btn" href={smsHref(text)}>Text {them}</a>
-          <button className="btn secondary" onClick={share}>{copied === "text" ? "Copied" : "Share or copy"}</button>
-        </div>
-        <button className="btn link" onClick={() => copy("link", partnerUrl)}>{copied === "link" ? "Link copied" : "Copy link only"}</button>
-      </div>
+      <p className="muted">This page updates on its own when {them} answers.</p>
 
       <button className="btn secondary" onClick={onSkip}>Don&apos;t wait, make plans with my answers</button>
     </>

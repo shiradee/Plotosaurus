@@ -14,7 +14,7 @@ export const VoiceArgs = z.object({
   partner_name: z.string().trim().min(1).max(40),
   familiarity: z.enum(["just_met", "getting_to_know", "know_well"]).catch("getting_to_know"),
   payer: z.enum(["me", "them", "both", "undecided"]).catch("me"),
-  dates: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.enum(["daytime", "evening"]).catch("evening") })).min(1).max(14),
+  dates: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.enum(["daytime", "evening", "allday"]).catch("evening") })).min(1).max(14),
   setting: z.enum(["out", "home", "either"]).catch("out"),
   zip: z.string().max(10).catch(""),
   distance_miles: z.coerce.number().int().min(0).max(200).catch(25),

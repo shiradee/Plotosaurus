@@ -5,7 +5,8 @@ export type Payer = "me" | "them" | "both" | "undecided";
 export type Setting = "out" | "home" | "either";
 export type Outfit = "dress_down" | "as_you_are" | "dress_up" | "surprise";
 export type YesNo = "yes" | "no" | "any";
-export type TimeOfDay = "daytime" | "evening";
+export type TimeOfDay = "daytime" | "evening" | "allday";
+export type Route = "one_area" | "move_around";
 export type Region = "coastal" | "stay_sd" | "head_east" | "road_trip";
 
 /** One slot on the availability grid: an ISO date (YYYY-MM-DD) and a time of day. */
@@ -47,6 +48,7 @@ export interface PlannerSetup {
   setting: Setting;
   zip: string;
   distance: number; // miles, 0 = any
+  route?: Route; // stay in one area (default) or move around the whole range
   regions: Region[];
   sitter: boolean;
   sitterNote: string;
