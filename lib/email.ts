@@ -5,7 +5,7 @@ import "server-only";
 const resendKey = () => (process.env.RESEND_API_KEY ?? "").trim().replace(/^["']|["']$/g, "");
 export const emailReady = () => !!resendKey();
 
-export async function sendEmail(msg: { to: string; subject: string; text: string; html: string; attachments?: { filename: string; content: string }[] }): Promise<boolean> {
+export async function sendEmail(msg: { to: string; subject: string; text: string; html: string; attachments?: { filename: string; content: string; content_type?: string }[] }): Promise<boolean> {
   if (!resendKey()) {
     console.log(`[email not sent: no RESEND_API_KEY] to=${msg.to} subject=${msg.subject}\n${msg.text}`);
     return false;

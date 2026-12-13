@@ -86,12 +86,12 @@ export function statusLine(b: Booking, now = new Date()): string {
   switch (b.status) {
     case "waiting":
       return b.nextCallAt
-        ? `Plottie will call ${describeWhen(new Date(b.nextCallAt), now)}, during the restaurant's quiet hours.`
+        ? `Plottie will call ${describeWhen(new Date(b.nextCallAt), now)}.`
         : "Waiting to call.";
     case "calling":
       return `Plottie is on the phone with ${b.venue} now.`;
     case "booked":
-      return `Booked for ${b.partySize} at ${r.bookedTime ?? b.time}, under ${b.name}.`;
+      return b.bookedBy === "planner" ? `You booked it for ${r.bookedTime ?? b.time}.` : `Booked for ${b.partySize} at ${r.bookedTime ?? b.time}, under ${b.name}.`;
     case "other_times":
       return `Nothing booked. ${b.time} wasn't available.${r.otherTimes ? ` They offered ${r.otherTimes}.` : ""}`;
     case "no_tables":
@@ -121,7 +121,7 @@ export function planWithBookings(plan: Plan, bookings: Booking[] = []): Plan {
     const b = bookings.find((x) => x.stop === i && x.status === "booked");
     if (!b?.result?.bookedTime) return s;
     const seat = SEATING_LABEL[b.result.seating ?? "unknown"];
-    return { ...s, time: b.result.bookedTime, bookingTip: `Booked for ${b.partySize} under ${b.name}${seat ? `. ${seat}` : ""}.` };
+    return { ...s, time: b.result.bookedTime, bookingTip: b.bookedBy === "planner" ? "You booked this." : `Booked for ${b.partySize} under ${b.name}${seat ? `. ${seat}` : ""}.` };
   });
   return { ...plan, stops, startTime: stops[0]?.time ?? plan.startTime };
 }
