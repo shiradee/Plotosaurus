@@ -15,18 +15,18 @@ export function PlanCard({ plan, showCost = true, showBooking = true, eyebrow, l
   stopFooter?: (stopIndex: number) => React.ReactNode; // extra control under each stop, e.g. "Add to a mix"
   children?: React.ReactNode;
 }) {
-  const meta = [formatDay(plan.date), `${plan.startTime}–${plan.endTime}`, showCost && plan.totalEstimate, `${plan.stops.length} stops`].filter(Boolean).join(" · ");
+  const meta = [formatDay(plan.date), `${plan.startTime}–${plan.endTime}`, showCost && plan.totalEstimate, `${plan.stops.length} stops`].filter(Boolean) as string[];
   return (
     <article className={`plan${plan.isOverBudget ? " over" : ""}`}>
       {(eyebrow || plan.isOverBudget) && (
-        <div className="eyebrow" style={plan.isOverBudget ? { color: "#B34A1F" } : undefined}>
+        <div className="eyebrow" style={plan.isOverBudget ? { color: "#A23D14" } : undefined}>
           {[eyebrow, plan.isOverBudget && "Over-budget option"].filter(Boolean).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, " · ", x] : [x]), [])}
         </div>
       )}
       <div className="stack-sm" style={{ gap: 4 }}>
         <h3>{plan.title}</h3>
-        <p className="meta">{meta}</p>
-        <p style={{ fontSize: 15 }}>{plan.summary}</p>
+        <p className="meta">{meta.map((m, i) => <span key={i}>{i > 0 && " · "}<span className="nowrap">{m}</span></span>)}</p>
+        <p className="summary-text">{plan.summary}</p>
         {plan.isOverBudget && plan.overBudgetReason && <p className="small" style={{ color: "#8a3a16" }}>{plan.overBudgetReason}</p>}
         {lede}
       </div>
@@ -38,9 +38,9 @@ export function PlanCard({ plan, showCost = true, showBooking = true, eyebrow, l
               {i > 0 && s.travelFromPrevious && <p className="small muted" style={{ margin: "0 0 4px" }}>{s.travelFromPrevious}</p>}
               <div className="stop-head">
                 <span className="stop-time">{s.time}</span>
-                <span>
+                <span className="stop-title">
                   <span className="stop-name">{s.name}</span>
-                  <span className="stop-area"> · {s.area}{showCost && s.costEstimate ? ` · ${s.costEstimate}` : ""}</span>
+                  <span className="stop-area">{s.area}{showCost && s.costEstimate ? <> · <span className="nowrap">{s.costEstimate}</span></> : ""}</span>
                 </span>
               </div>
               {s.event && (
@@ -52,7 +52,7 @@ export function PlanCard({ plan, showCost = true, showBooking = true, eyebrow, l
               )}
               <p className="small" style={{ color: "var(--ink-2)" }}>{s.description}</p>
               {s.playPrompt && <p className="small"><span className="tag">Game</span>{s.playPrompt}</p>}
-              {showBooking && s.bookingTip && <div className="tip"><b>Booking tip:</b> {s.bookingTip}</div>}
+              {showBooking && s.bookingTip && <div className="tip"><b>Tip:</b> {s.bookingTip}</div>}
               {showBooking && s.backup && (
                 <p className="small">
                   <span className="tag">Backup</span>

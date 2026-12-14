@@ -97,7 +97,7 @@ export default function PartnerFlow({ view }: { view: PartnerView }) {
           </div>
         )}
         <div className="choices">
-          <button className="choice" onClick={() => setScreen("prefs")} style={{ background: "var(--lime-tint)", borderColor: "#b9dc8a" }}>
+          <button className="choice" onClick={() => setScreen("prefs")} style={{ background: "var(--tint)", borderColor: "var(--tint-line)" }}>
             <span><b>Answer the questions</b><span>About 2 minutes. Preferences, restrictions and when you&apos;re free.</span></span>
           </button>
           <button className="choice" onClick={() => setScreen("trust")}>
@@ -189,6 +189,7 @@ function PlanForPartner({ view }: { view: PartnerView }) {
       <>
         <PlottieHero scene="fireworks" badge="heart" />
         <h1>Your date with {view.plannerName} is planned</h1>
+        <h3>Add to your calendar</h3>
         <div className="row">
           <a className="btn secondary" href={googleCalendarLink(c.plan)} target="_blank" rel="noopener noreferrer">Google Calendar</a>
           <a className="btn secondary" href={view.icsUrl}>Apple or Outlook</a>
@@ -222,7 +223,7 @@ function PlanForPartner({ view }: { view: PartnerView }) {
 
 function Enjoy({ name, token }: { name: string; token: string }) {
   return (
-    <div className="card lime stack" style={{ textAlign: "center", padding: "24px 16px" }}>
+    <div className="card lime stack closing">
       <div className="stack-sm">
         <h2>Enjoy your date with {name}!</h2>
         <p className="muted small">Want to plan the next one? Plotosaurus is free.</p>

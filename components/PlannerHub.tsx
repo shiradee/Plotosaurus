@@ -486,7 +486,7 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall, onOptions }: { rec
       <div className="card dark stack-sm">
         <div className="eyebrow">Plan chosen</div>
         <h2 style={{ fontSize: 22 }}>{plan.title}</h2>
-        <p style={{ opacity: 0.85, fontSize: 14 }}>{day} · {plan.startTime}–{plan.endTime} · {plan.totalEstimate}</p>
+        <p className="dark-meta"><span className="nowrap">{day}</span> · <span className="nowrap">{plan.startTime}–{plan.endTime}</span>{plan.totalEstimate && <> · <span className="nowrap">{plan.totalEstimate}</span></>}</p>
         <div className="dark-links">
           {!waiting && <a href="#calendar">Add to calendar</a>}
           {rec.rounds.length > 0 && (rec.rounds.length > 1 || rec.rounds[0].plans.length > 1) && <button type="button" onClick={onOptions}>Other options</button>}
@@ -548,7 +548,7 @@ function Confirmed({ rec, partnerUrl, icsUrl, saved, canCall, onOptions }: { rec
       <PlanCard plan={plan} />
       {!saved && <SaveDate token={rec.plannerToken} />}
 
-      <div className="card lime stack" style={{ textAlign: "center", padding: "24px 16px" }}>
+      <div className="card lime stack closing">
         <div className="stack-sm">
           <h2>Enjoy your date with {them}!</h2>
           <p className="muted small">Open this page on the day for times, directions and play prompts.</p>
