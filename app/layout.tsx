@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "Plotosaurus", title: "Plotosaurus: plan a date in San Diego", description, url: "/", images: [ogImage] },
   twitter: { card: "summary_large_image", title: "Plotosaurus: plan a date in San Diego", description, images: [ogImage.url] },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#EAF4F2" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#F8F0F3" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

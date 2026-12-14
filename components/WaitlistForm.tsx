@@ -23,7 +23,7 @@ export default function WaitlistForm() {
 
   if (done) {
     return (
-      <div className="card lime stack" style={{ textAlign: "center", padding: "24px 16px" }}>
+      <div className="card lime stack closing">
         <div className="stack-sm">
           <h1>You&apos;re on the interest list</h1>
           <p className="muted">We&apos;ll email you when Plotosaurus opens to more people.{research && " We may also email you about joining user research."}</p>

@@ -67,7 +67,7 @@ export default function FeedbackForm({ role, dateRef }: { role: "planner" | "par
 
   if (done) {
     return (
-      <div className="card lime stack" style={{ textAlign: "center", padding: "24px 16px" }}>
+      <div className="card lime stack closing">
         <div className="stack-sm">
           <h1>Thank you!</h1>
           <p className="muted">Your feedback was sent. It helps make Plotosaurus better for everyone.</p>
