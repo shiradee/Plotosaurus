@@ -42,6 +42,7 @@ export function ReuseDate({ token, round, index, partnerName, className = "btn l
   if (!open) return <button type="button" className={className} onClick={() => setOpen(true)}>Reuse this date</button>;
   return (
     <div className="stack-sm copy-day">
+      <h3>Reuse this date</h3>
       <label className="field">With
         <input type="text" value={name} maxLength={40} autoComplete="off" onChange={(e) => setName(e.target.value)} />
       </label>
