@@ -185,11 +185,6 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
     });
     return queue.current;
   };
-  const share = async () => {
-    if (!(await save())) return;
-    if (navigator.share) { try { await navigator.share({ text }); } catch { /* cancelled */ } }
-    else copy("text", text);
-  };
   const textThem = async (e: React.MouseEvent) => {
     e.preventDefault();
     if (await save()) window.location.href = smsHref(text);
@@ -219,9 +214,8 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
         {saveError && <div className="error" role="alert">{saveError}</div>}
         <div className="row">
           <a className="btn" href={smsHref(text)} onClick={textThem}>Text {them}</a>
-          <button className="btn secondary" onClick={share}>{copied === "text" ? "Copied" : "Share or copy"}</button>
+          <button className="btn secondary" onClick={async () => { if (await save()) copy("text", text); }}>{copied === "text" ? "Copied" : "Copy"}</button>
         </div>
-        <button className="btn link" onClick={async () => { if (await save()) copy("link", partnerUrl); }}>{copied === "link" ? "Link copied" : "Copy link only"}</button>
       </div>
 
       <div className="card">
