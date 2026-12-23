@@ -6,7 +6,7 @@ import type { Familiarity, Outfit, PartnerStatus, Payer, PersonAnswers, Plan } f
 import { OUTFITS, formatDay } from "@/lib/options";
 import { googleCalendarLink } from "@/lib/links";
 import { PlottieHero, Wordmark } from "./Brand";
-import { BUDGET_PRESETS, Availability, MoneyInput, PreferencesFields, Progress, RestrictionsFields, emptyAnswers } from "./Fields";
+import { BUDGET_PRESETS, Availability, MoneyInput, Progress, RestrictionsFields, StyleFields, emptyAnswers } from "./Fields";
 import { PlanCard } from "./PlanCard";
 
 export interface PartnerView {
@@ -149,9 +149,9 @@ export default function PartnerFlow({ view }: { view: PartnerView }) {
     }>
       {screen === "prefs" && (
         <>
-          <h1>Your preferences</h1>
-          <p className="lede">Plans use the more cautious setting of yours and {p}&apos;s on each scale.</p>
-          <PreferencesFields a={answers} set={setA} />
+          <h1>What kind of date?</h1>
+          <StyleFields a={answers} set={setA} />
+          <p className="small muted">Plans use the more cautious setting of yours and {p}&apos;s on each scale.</p>
         </>
       )}
       {screen === "restrictions" && (<><h1>Restrictions and needs</h1><RestrictionsFields a={answers} set={setA} /></>)}
