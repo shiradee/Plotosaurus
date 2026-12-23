@@ -218,13 +218,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
         </div>
       </div>
 
-      <div className="card">
-        <dl className="kv">
-          <dt>Link created</dt><dd>{when(rec.createdAt)}</dd>
-          <dt>Status</dt><dd>Not answered yet</dd>
-        </dl>
-      </div>
-      <p className="muted">This page updates on its own when {them} answers.</p>
+      <p className="muted"><b>{them} hasn&apos;t answered yet.</b> This page updates on its own.</p>
 
       <button className="btn secondary" onClick={onSkip}>Don&apos;t wait, make plans with my answers</button>
     </>
