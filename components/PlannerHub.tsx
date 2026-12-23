@@ -220,7 +220,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
 
       <p className="muted"><b>{them} hasn&apos;t answered yet.</b> This page updates on its own.</p>
 
-      <button className="btn secondary" onClick={onSkip}>Don&apos;t wait, make plans with my answers</button>
+      <button className="btn secondary" onClick={onSkip}>Make plans now</button>
     </>
   );
 }
