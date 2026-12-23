@@ -165,7 +165,7 @@ legend { font-weight: 600; font-size: 15px; padding: 0; margin-bottom: 8px; }
 .tip { background: #fff; border: 1px solid var(--line); border-left: 3px solid var(--teal); color: var(--ink-2); border-radius: var(--radius-sm); padding: 8px 10px; font-size: 13px; }
 .tip b { color: var(--ink); }
 .links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
-.sms { background: var(--ink); color: #fff; border-radius: 18px 18px 4px 18px; padding: 12px 14px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sms { background: var(--mint); color: var(--ink); border-radius: 18px 18px 4px 18px; padding: 12px 14px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .spinner { width: 22px; height: 22px; border: 3px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
 .spinner.dark { border-color: var(--line); border-top-color: var(--teal); }

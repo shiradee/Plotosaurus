@@ -111,18 +111,18 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved, can
       <div className="stack" style={{ gap: 20 }}>
         {body}
         {error && <div className="error" role="alert">{error}</div>}
-        {!saved && !rec.chosen && <SaveDate token={rec.plannerToken} />}
+        {!saved && !rec.chosen && <SaveDate token={rec.plannerToken} waitingOn={status === "waiting" ? them : undefined} />}
       </div>
     </main>
   );
 }
 
-function SaveDate({ token }: { token: string }) {
+function SaveDate({ token, waitingOn }: { token: string; waitingOn?: string }) {
   return (
     <div className="card stack">
       <div className="stack-sm">
         <h3>Save this date</h3>
-        <p className="muted small">Right now this page&apos;s link is your only way back. Enter your email to save the date to My dates, where you can open it on any device. We&apos;ll also email you when your date responds. No password needed.</p>
+        <p className="muted small">Open it later on any device.{waitingOn && <> We&apos;ll email you when {waitingOn} answers.</>}</p>
       </div>
       <SignInForm claim={[token]} button="Save this date" />
     </div>
@@ -174,7 +174,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
     // Saves run one at a time, so a blur and a chip tap can't land out of order.
     queue.current = queue.current.then(async () => {
       if (next.message === savedRef.current.message && next.hours === savedRef.current.hours) return true;
-      const r = await fetch(`/api/dates/${rec.plannerToken}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: next.message, deadlineHours: next.hours }) }).catch(() => null);
+      const r = await fetch(`/api/dates/${rec.plannerToken}/link`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: next.message, deadlineHours: next.hours }) }).catch(() => null);
       if (!r || !r.ok) { setSaveError("Couldn't save the message and deadline. Try again."); return false; }
       const data = await r.json();
       setDeadline(data.deadline);
@@ -185,11 +185,6 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
     });
     return queue.current;
   };
-  const share = async () => {
-    if (!(await save())) return;
-    if (navigator.share) { try { await navigator.share({ text }); } catch { /* cancelled */ } }
-    else copy("text", text);
-  };
   const textThem = async (e: React.MouseEvent) => {
     e.preventDefault();
     if (await save()) window.location.href = smsHref(text);
@@ -199,9 +194,9 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
     <>
       <PlottieHero scene="mailbox" />
       <h1>Send {them} the link</h1>
-      <p className="lede">{them} answers a few questions, about 2 minutes. No account needed.</p>
+      <p className="lede">A few questions, about 2 minutes.</p>
 
-      <label className="field">Message <span className="hint">Optional. Shown at the top of their link.</span>
+      <label className="field">Message <span className="hint">Optional</span>
         <textarea value={message} maxLength={500} placeholder="Want to go out this week? Tell me what you're in the mood for." onChange={(e) => setMessage(e.target.value)} onBlur={() => save()} />
       </label>
       <fieldset>
@@ -211,7 +206,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
             <button key={d.value} type="button" className="chip" aria-pressed={hours === d.value} onClick={() => { setHours(d.value); save({ message, hours: d.value }); }}>{d.label}</button>
           ))}
         </div>
-        <p className="small muted" style={{ margin: 0 }}>Due {when(deadline)}. If {them} doesn&apos;t respond in time, plans use your answers.</p>
+        <p className="small muted" style={{ margin: 0 }}>Due {when(deadline)}. After that, plans use your answers.</p>
       </fieldset>
 
       <div className="stack-sm">
@@ -219,20 +214,13 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
         {saveError && <div className="error" role="alert">{saveError}</div>}
         <div className="row">
           <a className="btn" href={smsHref(text)} onClick={textThem}>Text {them}</a>
-          <button className="btn secondary" onClick={share}>{copied === "text" ? "Copied" : "Share or copy"}</button>
+          <button className="btn secondary" onClick={async () => { if (await save()) copy("text", text); }}>{copied === "text" ? "Copied" : "Copy"}</button>
         </div>
-        <button className="btn link" onClick={async () => { if (await save()) copy("link", partnerUrl); }}>{copied === "link" ? "Link copied" : "Copy link only"}</button>
       </div>
 
-      <div className="card">
-        <dl className="kv">
-          <dt>Link created</dt><dd>{when(rec.createdAt)}</dd>
-          <dt>Status</dt><dd>Not answered yet</dd>
-        </dl>
-      </div>
-      <p className="muted">This page updates on its own when {them} answers.</p>
+      <p className="muted">{them} hasn&apos;t answered yet.</p>
 
-      <button className="btn secondary" onClick={onSkip}>Don&apos;t wait, make plans with my answers</button>
+      <button className="btn secondary" onClick={onSkip}>Make plans now</button>
     </>
   );
 }
