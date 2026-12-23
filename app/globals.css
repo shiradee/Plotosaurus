@@ -200,8 +200,9 @@ details.tooltip ol { margin: 8px 0 0; padding-left: 20px; }
 .scene-heart { position: absolute; left: calc(50% + 40px); bottom: 130px; font-size: 22px; line-height: 1; color: var(--rose); }
 
 /* Loading: Plottie surfing */
-.surf { position: relative; width: 100%; max-width: 320px; height: 170px; margin: 0 auto; border-radius: 16px; overflow: hidden; background: linear-gradient(#FFE3D6, #FFF1E8); }
-.surf-sun { position: absolute; left: 50%; top: 34px; width: 70px; height: 70px; margin-left: -35px; border-radius: 50%; background: var(--tangerine); opacity: .55; }
+.surf { position: relative; width: 100%; max-width: 320px; height: 170px; margin: 0 auto; border-radius: 16px; overflow: hidden; background: linear-gradient(#FAD9E3, #FFF4EC); }
+.surf-sun { position: absolute; left: 50%; top: 14px; width: 124px; height: 114px; margin-left: -62px; opacity: .3; }
+.surf-hearts { position: absolute; left: 50%; top: 0; margin-left: -160px; }
 .surf-rider { position: absolute; left: 50%; bottom: 30px; width: 120px; margin-left: -60px; display: grid; justify-items: center; animation: surf-ride 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
 .surf-rider img { width: 84px; height: auto; margin-bottom: -10px; position: relative; z-index: 1; }
 .surf-board { display: block; }
