@@ -174,7 +174,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
     // Saves run one at a time, so a blur and a chip tap can't land out of order.
     queue.current = queue.current.then(async () => {
       if (next.message === savedRef.current.message && next.hours === savedRef.current.hours) return true;
-      const r = await fetch(`/api/dates/${rec.plannerToken}/invite`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: next.message, deadlineHours: next.hours }) }).catch(() => null);
+      const r = await fetch(`/api/dates/${rec.plannerToken}/link`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: next.message, deadlineHours: next.hours }) }).catch(() => null);
       if (!r || !r.ok) { setSaveError("Couldn't save the message and deadline. Try again."); return false; }
       const data = await r.json();
       setDeadline(data.deadline);
