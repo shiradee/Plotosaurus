@@ -196,7 +196,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
       <h1>Send {them} the link</h1>
       <p className="lede">{them} answers a few questions, about 2 minutes. No account needed.</p>
 
-      <label className="field">Message <span className="hint">Optional. Shown at the top of their link.</span>
+      <label className="field">Message <span className="hint">Optional</span>
         <textarea value={message} maxLength={500} placeholder="Want to go out this week? Tell me what you're in the mood for." onChange={(e) => setMessage(e.target.value)} onBlur={() => save()} />
       </label>
       <fieldset>
