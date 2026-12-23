@@ -2,9 +2,9 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { PersonAnswers, PlannerSetup } from "@/lib/types";
-import { DISTANCES, FAMILIARITY, ROUTES, OUTFITS, PAYERS, PLAY_LEVELS, SCALES, SETTINGS, STYLE_PRESETS } from "@/lib/options";
+import { DISTANCES, FAMILIARITY, ROUTES, PAYERS, SETTINGS } from "@/lib/options";
 import { Wordmark } from "./Brand";
-import { BUDGET_PRESETS, Availability, ChoiceList, MoneyInput, NeedsRows, PreferencesFields, Progress, emptyAnswers } from "./Fields";
+import { BUDGET_PRESETS, Availability, ChoiceList, MoneyInput, NeedsRows, Progress, StyleFields, emptyAnswers } from "./Fields";
 
 type StepId = "about" | "when" | "style";
 
@@ -98,12 +98,6 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
   }
 
   const back = () => { setError(""); if (i > 0) setI(i - 1); else router.push(startInDemo ? "/demo" : "/"); };
-  const preset = STYLE_PRESETS.find((p) => SCALES.every((sc) => p.scales[sc.key] === answers.scales[sc.key]) && p.outfit === answers.outfit && p.playLevel === answers.playLevel)?.id;
-  const styleSummary = [
-    ...SCALES.map((sc) => `${sc.label.replace(" level", "")} ${answers.scales[sc.key]}`),
-    OUTFITS.find((o) => o.value === answers.outfit)?.label,
-    `Games: ${PLAY_LEVELS[answers.playLevel]?.label}`,
-  ].join(" · ");
 
   return (
     <main className="shell">
@@ -212,15 +206,7 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
         {step === "style" && (
           <>
             <h1>What kind of date?</h1>
-            <ChoiceList legend="Pick a starting point" value={preset} onChange={(id) => {
-              const p = STYLE_PRESETS.find((x) => x.id === id);
-              if (p) setA({ scales: { ...p.scales }, outfit: p.outfit, playLevel: p.playLevel });
-            }} options={STYLE_PRESETS.map((p) => ({ value: p.id, label: p.label, hint: p.hint }))} />
-            <details className="tooltip">
-              <summary>Fine-tune</summary>
-              <p className="small muted" style={{ margin: "8px 0 16px" }}>{styleSummary}</p>
-              <PreferencesFields a={answers} set={setA} />
-            </details>
+            <StyleFields a={answers} set={setA} />
             {setup.wantsInput && <p className="small muted">If {them} answers too, plans use the more cautious setting on each scale.</p>}
             <NeedsRows a={answers} set={setA} />
           </>

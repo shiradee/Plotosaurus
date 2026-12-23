@@ -2,7 +2,7 @@
 // Form building blocks shared by the planner and partner flows.
 import { useState } from "react";
 import type { PersonAnswers, Scales, Slot, YesNo } from "@/lib/types";
-import { ACCESS_CHOICES, AVOID_CHOICES, FOOD_CHOICES, OUTFITS, PLAY_LEVELS, SCALES, TIMES, nextSevenDays, slotKey } from "@/lib/options";
+import { ACCESS_CHOICES, AVOID_CHOICES, FOOD_CHOICES, OUTFITS, PLAY_LEVELS, SCALES, STYLE_PRESETS, TIMES, nextSevenDays, slotKey } from "@/lib/options";
 
 export function ChoiceList<T extends string | number | boolean>({
   legend, value, onChange, options,
@@ -201,6 +201,29 @@ export function PreferencesFields({ a, set }: { a: PersonAnswers; set: (p: Parti
       <OutfitChoice value={a.outfit} onChange={(outfit) => set({ outfit })} />
       <PlayLevel value={a.playLevel} onChange={(playLevel) => set({ playLevel })} />
     </div>
+  );
+}
+
+/** The style presets, with every scale, dress code and games under Fine-tune. Both the planner and the partner see this. */
+export function StyleFields({ a, set }: { a: PersonAnswers; set: (p: Partial<PersonAnswers>) => void }) {
+  const preset = STYLE_PRESETS.find((p) => SCALES.every((sc) => p.scales[sc.key] === a.scales[sc.key]) && p.outfit === a.outfit && p.playLevel === a.playLevel)?.id;
+  const summary = [
+    ...SCALES.map((sc) => `${sc.label.replace(" level", "")} ${a.scales[sc.key]}`),
+    OUTFITS.find((o) => o.value === a.outfit)?.label,
+    `Games: ${PLAY_LEVELS[a.playLevel]?.label}`,
+  ].join(" · ");
+  return (
+    <>
+      <ChoiceList legend="Pick a starting point" value={preset} onChange={(id) => {
+        const p = STYLE_PRESETS.find((x) => x.id === id);
+        if (p) set({ scales: { ...p.scales }, outfit: p.outfit, playLevel: p.playLevel });
+      }} options={STYLE_PRESETS.map((p) => ({ value: p.id, label: p.label, hint: p.hint }))} />
+      <details className="tooltip">
+        <summary>Fine-tune</summary>
+        <p className="small muted" style={{ margin: "8px 0 16px" }}>{summary}</p>
+        <PreferencesFields a={a} set={set} />
+      </details>
+    </>
   );
 }
 
