@@ -1,8 +1,22 @@
+const HEART = "M50 90C-25 42 0 2 25 2C40 2 50 14 50 25C50 14 60 2 75 2C100 2 125 42 50 90Z";
+
 /** Plottie surfing a wave. Shown while plans are being made. Motion stops for people who prefer reduced motion. */
 export default function SurfingPlottie() {
   return (
     <div className="surf" aria-hidden="true">
-      <span className="surf-sun" />
+      <svg className="surf-sun" viewBox="0 0 100 92">
+        <path d={HEART} fill="#C2416B" />
+      </svg>
+      <svg className="surf-hearts" viewBox="0 0 320 120" width="320" height="120">
+        <g fill="#C2416B">
+          <path d={HEART} transform="translate(52 52) rotate(-12) scale(.2)" />
+          <path d={HEART} transform="translate(246 28) rotate(12) scale(.18)" />
+        </g>
+        <g fill="#FF8FAE">
+          <path d={HEART} transform="translate(82 24) rotate(8) scale(.13)" />
+          <path d={HEART} transform="translate(270 66) rotate(-8) scale(.14)" />
+        </g>
+      </svg>
       <div className="surf-rider">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/plottie.svg" alt="" width={84} height={101} />

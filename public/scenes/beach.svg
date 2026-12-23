@@ -15,6 +15,10 @@
   <path d="M196 140h96" stroke="#FFE3D6" stroke-width="3" stroke-linecap="round" opacity=".8"/>
   <!-- sand -->
   <path d="M0 176 Q 244 160 488 176 V220 H0Z" fill="#F3EED8"/>
+  <!-- heart drawn in the sand -->
+  <path transform="translate(142 198) rotate(-8) scale(13)" d="M0 .9C-1.5 -.05 -1.05 -.95 -.5 -.95C-.2 -.95 0 -.72 0 -.5C0 -.72 .2 -.95 .5 -.95C1.05 -.95 1.5 -.05 0 .9Z" fill="none" stroke="#C2416B" stroke-width=".23" stroke-linejoin="round"/>
+  <!-- hearts in the air -->
+  <path transform="translate(168 92) rotate(-10) scale(7)" d="M0 .9C-1.5 -.05 -1.05 -.95 -.5 -.95C-.2 -.95 0 -.72 0 -.5C0 -.72 .2 -.95 .5 -.95C1.05 -.95 1.5 -.05 0 .9Z" fill="#C2416B"/><path transform="translate(142 76) rotate(8) scale(4.5)" d="M0 .9C-1.5 -.05 -1.05 -.95 -.5 -.95C-.2 -.95 0 -.72 0 -.5C0 -.72 .2 -.95 .5 -.95C1.05 -.95 1.5 -.05 0 .9Z" fill="#E9546B"/><path transform="translate(330 84) rotate(10) scale(6)" d="M0 .9C-1.5 -.05 -1.05 -.95 -.5 -.95C-.2 -.95 0 -.72 0 -.5C0 -.72 .2 -.95 .5 -.95C1.05 -.95 1.5 -.05 0 .9Z" fill="#E9546B"/><path transform="translate(354 100) rotate(-8) scale(4)" d="M0 .9C-1.5 -.05 -1.05 -.95 -.5 -.95C-.2 -.95 0 -.72 0 -.5C0 -.72 .2 -.95 .5 -.95C1.05 -.95 1.5 -.05 0 .9Z" fill="#C2416B"/>
   <!-- palms -->
   <g fill="#173F47">
     <path d="M52 220 C 56 180, 62 140, 74 104 l6 2 C 70 142, 66 182, 64 220Z"/>
