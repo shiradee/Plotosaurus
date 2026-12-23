@@ -111,18 +111,18 @@ export default function PlannerHub({ rec, status, partnerUrl, icsUrl, saved, can
       <div className="stack" style={{ gap: 20 }}>
         {body}
         {error && <div className="error" role="alert">{error}</div>}
-        {!saved && !rec.chosen && <SaveDate token={rec.plannerToken} />}
+        {!saved && !rec.chosen && <SaveDate token={rec.plannerToken} waitingOn={status === "waiting" ? them : undefined} />}
       </div>
     </main>
   );
 }
 
-function SaveDate({ token }: { token: string }) {
+function SaveDate({ token, waitingOn }: { token: string; waitingOn?: string }) {
   return (
     <div className="card stack">
       <div className="stack-sm">
         <h3>Save this date</h3>
-        <p className="muted small">Right now this page&apos;s link is your only way back. Enter your email to save the date to My dates, where you can open it on any device. We&apos;ll also email you when your date responds. No password needed.</p>
+        <p className="muted small">Open it later on any device.{waitingOn && <> We&apos;ll email you when {waitingOn} answers.</>}</p>
       </div>
       <SignInForm claim={[token]} button="Save this date" />
     </div>
@@ -194,7 +194,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
     <>
       <PlottieHero scene="mailbox" />
       <h1>Send {them} the link</h1>
-      <p className="lede">{them} answers a few questions, about 2 minutes. No account needed.</p>
+      <p className="lede">A few questions, about 2 minutes.</p>
 
       <label className="field">Message <span className="hint">Optional</span>
         <textarea value={message} maxLength={500} placeholder="Want to go out this week? Tell me what you're in the mood for." onChange={(e) => setMessage(e.target.value)} onBlur={() => save()} />
@@ -206,7 +206,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
             <button key={d.value} type="button" className="chip" aria-pressed={hours === d.value} onClick={() => { setHours(d.value); save({ message, hours: d.value }); }}>{d.label}</button>
           ))}
         </div>
-        <p className="small muted" style={{ margin: 0 }}>Due {when(deadline)}. If {them} doesn&apos;t respond in time, plans use your answers.</p>
+        <p className="small muted" style={{ margin: 0 }}>Due {when(deadline)}. After that, plans use your answers.</p>
       </fieldset>
 
       <div className="stack-sm">
@@ -218,7 +218,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
         </div>
       </div>
 
-      <p className="muted"><b>{them} hasn&apos;t answered yet.</b> This page updates on its own.</p>
+      <p className="muted">{them} hasn&apos;t answered yet.</p>
 
       <button className="btn secondary" onClick={onSkip}>Make plans now</button>
     </>
