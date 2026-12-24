@@ -48,7 +48,6 @@ export const DISTANCES = [
   { value: 10, label: "Close to home", hint: "Up to 10 miles" },
   { value: 40, label: "Anywhere in San Diego County", hint: "Up to 40 miles" },
   { value: 90, label: "Day trip", hint: "40 to 90 miles, about 1 to 2 hours each way. For example Temecula, Julian, Anza-Borrego or Orange County." },
-  { value: 0, label: "Any distance", hint: "No limit" },
 ];
 export const DAY_TRIP_MILES = 90;
 

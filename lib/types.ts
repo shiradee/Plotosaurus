@@ -47,7 +47,7 @@ export interface PlannerSetup {
   payer: Payer;
   setting: Setting;
   zip: string;
-  distance: number; // miles, 0 = any
+  distance: number; // miles, 0 = any (phone plans and older dates; no longer offered in the planner)
   route?: Route; // stay in one area (default) or move around the whole range
   regions: Region[];
   sitter: boolean;
