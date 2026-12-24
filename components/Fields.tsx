@@ -29,7 +29,7 @@ export function ChoiceList<T extends string | number | boolean>({
   );
 }
 
-/** Pick one answer from a dropdown. Questions that take several answers use Chips. */
+/** Pick one of three or more answers from a dropdown. Two answers use RadioField; several answers use Chips. */
 export function SelectField<T extends string | number | boolean>({ label, hint, note, placeholder, value, onChange, options }: {
   label: string; hint?: string; note?: string; placeholder?: string; value: T | undefined; onChange: (v: T) => void; options: readonly { value: T; label: string }[];
 }) {
@@ -49,7 +49,28 @@ export function SelectField<T extends string | number | boolean>({ label, hint, 
   );
 }
 
-/** Pick any number of answers. Questions that take one answer use SelectField. */
+/** Pick one of two answers with radio buttons, so both stay visible. */
+export function RadioField<T extends string | number | boolean>({ label, hint, note, value, onChange, options }: {
+  label: string; hint?: string; note?: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: string }[];
+}) {
+  const id = useId();
+  const described = [hint && `${id}-hint`, note && `${id}-note`].filter(Boolean).join(" ");
+  return (
+    <fieldset className="radio-field" aria-describedby={described || undefined}>
+      <legend>{label}</legend>
+      {hint && <span className="hint" id={`${id}-hint`}>{hint}</span>}
+      {options.map((o) => (
+        <label key={String(o.value)}>
+          <input type="radio" name={id} checked={value === o.value} onChange={() => onChange(o.value)} />
+          {o.label}
+        </label>
+      ))}
+      {note && <p className="small muted" id={`${id}-note`}>{note}</p>}
+    </fieldset>
+  );
+}
+
+/** Pick any number of answers. Questions that take one answer use SelectField or RadioField. */
 export function Chips({ legend, hint, options, value, onChange, addOwn = true }: {
   legend: string; hint?: string; options: string[]; value: string[]; onChange: (v: string[]) => void; addOwn?: boolean;
 }) {

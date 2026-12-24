@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { PersonAnswers, PlannerSetup } from "@/lib/types";
 import { DISTANCES, FAMILIARITY, ROUTES, PAYERS, SETTINGS } from "@/lib/options";
 import { Wordmark } from "./Brand";
-import { BUDGET_PRESETS, Availability, ChoiceList, MoneyInput, NeedsRows, Progress, SelectField, StyleFields, emptyAnswers } from "./Fields";
+import { BUDGET_PRESETS, Availability, ChoiceList, MoneyInput, NeedsRows, Progress, RadioField, SelectField, StyleFields, emptyAnswers } from "./Fields";
 
 type StepId = "about" | "when" | "style";
 
@@ -124,7 +124,7 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
               options={FAMILIARITY.map((f) => ({ value: f.value, label: f.label }))}
               note="Early dates get public, easy-to-talk places and an easy end time. Couples who know each other well get more new things to try." />
             <div className="stack-sm">
-              <SelectField label={`Ask ${them} for input?`} hint={setup.familiarity !== "know_well" ? "Recommended, since you're still getting to know each other." : "They answer a few questions. No account needed."}
+              <RadioField label={`Ask ${them} for input?`} hint={setup.familiarity !== "know_well" ? "Recommended, since you're still getting to know each other." : "They answer a few questions. No account needed."}
                 value={setup.wantsInput} onChange={(wantsInput) => set({ wantsInput })}
                 options={[{ value: true, label: "Yes, send them a link" }, { value: false, label: "No, I'll plan it myself" }]} />
               <details className="tooltip">
@@ -170,7 +170,7 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
                     <p className="notice small">At least one plan will be a day trip in this range. Pick an All day time above to leave room for the drive.</p>
                   )}
                   {setup.distance !== 10 && (
-                    <SelectField label="Stops" value={setup.route ?? "one_area"} onChange={(route) => set({ route })}
+                    <RadioField label="Stops" value={setup.route ?? "one_area"} onChange={(route) => set({ route })}
                       options={ROUTES.map((r) => ({ value: r.value, label: r.label }))}
                       note={ROUTES.find((r) => r.value === (setup.route ?? "one_area"))?.hint} />
                   )}
