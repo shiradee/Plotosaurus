@@ -7,6 +7,7 @@ import { MAX_MIXES, MAX_MIX_STOPS, MIN_MIX_STOPS } from "@/lib/mix-limits";
 import { DEADLINES, FEEDBACK_REASONS, OUTFITS, formatDay } from "@/lib/options";
 import { bookingLink, googleCalendarLink } from "@/lib/links";
 import { PlottieHero, Wordmark } from "./Brand";
+import { SelectField } from "./Fields";
 import { PlanCard } from "./PlanCard";
 import SignInForm from "./SignInForm";
 import SurfingPlottie from "./SurfingPlottie";
@@ -171,7 +172,7 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
   const savedRef = useRef(saved);
   const queue = useRef<Promise<boolean>>(Promise.resolve(true));
   const save = (next = { message, hours }) => {
-    // Saves run one at a time, so a blur and a chip tap can't land out of order.
+    // Saves run one at a time, so a blur and a deadline change can't land out of order.
     queue.current = queue.current.then(async () => {
       if (next.message === savedRef.current.message && next.hours === savedRef.current.hours) return true;
       const r = await fetch(`/api/dates/${rec.plannerToken}/link`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: next.message, deadlineHours: next.hours }) }).catch(() => null);
@@ -199,15 +200,8 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
       <label className="field">Message <span className="hint">Optional</span>
         <textarea value={message} maxLength={500} placeholder="Want to go out this week? Tell me what you're in the mood for." onChange={(e) => setMessage(e.target.value)} onBlur={() => save()} />
       </label>
-      <fieldset>
-        <legend>Response deadline</legend>
-        <div className="chips">
-          {DEADLINES.map((d) => (
-            <button key={d.value} type="button" className="chip" aria-pressed={hours === d.value} onClick={() => { setHours(d.value); save({ message, hours: d.value }); }}>{d.label}</button>
-          ))}
-        </div>
-        <p className="small muted" style={{ margin: 0 }}>Due {when(deadline)}. After that, plans use your answers.</p>
-      </fieldset>
+      <SelectField label="Response deadline" value={hours} onChange={(h) => { setHours(h); save({ message, hours: h }); }} options={DEADLINES}
+        note={`Due ${when(deadline)}. After that, plans use your answers.`} />
 
       <div className="stack-sm">
         <div className="sms">{text}</div>

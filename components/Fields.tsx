@@ -1,6 +1,6 @@
 "use client";
 // Form building blocks shared by the planner and partner flows.
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { PersonAnswers, Scales, Slot, YesNo } from "@/lib/types";
 import { ACCESS_CHOICES, AVOID_CHOICES, FOOD_CHOICES, OUTFITS, PLAY_LEVELS, SCALES, STYLE_PRESETS, TIMES, nextSevenDays, slotKey } from "@/lib/options";
 
@@ -29,6 +29,48 @@ export function ChoiceList<T extends string | number | boolean>({
   );
 }
 
+/** Pick one of three or more answers from a dropdown. Two answers use RadioField; several answers use Chips. */
+export function SelectField<T extends string | number | boolean>({ label, hint, note, placeholder, value, onChange, options }: {
+  label: string; hint?: string; note?: string; placeholder?: string; value: T | undefined; onChange: (v: T) => void; options: readonly { value: T; label: string }[];
+}) {
+  const id = useId();
+  const described = [hint && `${id}-hint`, note && `${id}-note`].filter(Boolean).join(" ");
+  return (
+    <div className="select-field">
+      <label htmlFor={id}>{label}</label>
+      {hint && <span className="hint" id={`${id}-hint`}>{hint}</span>}
+      <select id={id} aria-describedby={described || undefined} value={value === undefined ? "" : String(value)}
+        onChange={(e) => { const o = options.find((x) => String(x.value) === e.target.value); if (o) onChange(o.value); }}>
+        {value === undefined && <option value="" disabled>{placeholder ?? "Choose one"}</option>}
+        {options.map((o) => <option key={String(o.value)} value={String(o.value)}>{o.label}</option>)}
+      </select>
+      {note && <p className="small muted" id={`${id}-note`}>{note}</p>}
+    </div>
+  );
+}
+
+/** Pick one of two answers with radio buttons, so both stay visible. */
+export function RadioField<T extends string | number | boolean>({ label, hint, note, value, onChange, options }: {
+  label: string; hint?: string; note?: string; value: T; onChange: (v: T) => void; options: readonly { value: T; label: string }[];
+}) {
+  const id = useId();
+  const described = [hint && `${id}-hint`, note && `${id}-note`].filter(Boolean).join(" ");
+  return (
+    <fieldset className="radio-field" aria-describedby={described || undefined}>
+      <legend>{label}</legend>
+      {hint && <span className="hint" id={`${id}-hint`}>{hint}</span>}
+      {options.map((o) => (
+        <label key={String(o.value)}>
+          <input type="radio" name={id} checked={value === o.value} onChange={() => onChange(o.value)} />
+          {o.label}
+        </label>
+      ))}
+      {note && <p className="small muted" id={`${id}-note`}>{note}</p>}
+    </fieldset>
+  );
+}
+
+/** Pick any number of answers. Questions that take one answer use SelectField or RadioField. */
 export function Chips({ legend, hint, options, value, onChange, addOwn = true }: {
   legend: string; hint?: string; options: string[]; value: string[]; onChange: (v: string[]) => void; addOwn?: boolean;
 }) {
@@ -109,39 +151,19 @@ export function PlayLevel({ value, onChange }: { value: number; onChange: (v: nu
 }
 
 export function OutfitChoice({ value, onChange }: { value: PersonAnswers["outfit"]; onChange: (v: PersonAnswers["outfit"]) => void }) {
-  return (
-    <fieldset>
-      <legend>Dress code</legend>
-      <div className="chips">
-        {OUTFITS.map((o) => (
-          <button key={o.value} type="button" className="chip" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>
-        ))}
-      </div>
-    </fieldset>
-  );
+  return <SelectField label="Dress code" value={value} onChange={onChange} options={OUTFITS} />;
 }
 
+const YES_NO_ANY: { value: YesNo; label: string }[] = [
+  { value: "any", label: "No preference" }, { value: "yes", label: "Yes" }, { value: "no", label: "No" },
+];
+
 export function PartyFavors({ alcohol, cannabis, onChange }: { alcohol: YesNo; cannabis: YesNo; onChange: (a: YesNo, c: YesNo) => void }) {
-  const noPref = alcohol === "any" && cannabis === "any";
-  const row = (label: string, v: YesNo, set: (x: YesNo) => void) => (
-    <div className="toggle" style={{ padding: "4px 0" }}>
-      <span>{label}</span>
-      <div className="chips">
-        {(["yes", "no"] as const).map((x) => (
-          <button key={x} type="button" className="chip" aria-pressed={v === x} onClick={() => set(v === x ? "any" : x)}>{x === "yes" ? "Yes" : "No"}</button>
-        ))}
-      </div>
-    </div>
-  );
   return (
     <fieldset>
       <legend>Party favors <span className="hint">If anyone says No to alcohol, the whole plan is alcohol-free. Cannabis is only included if everyone says Yes.</span></legend>
-      {row("Alcohol", alcohol, (a) => onChange(a, cannabis))}
-      {row("Cannabis (21+)", cannabis, (c) => onChange(alcohol, c))}
-      <label className="check">
-        <input type="checkbox" checked={noPref} onChange={() => onChange("any", "any")} />
-        No preference
-      </label>
+      <SelectField label="Alcohol" value={alcohol} onChange={(a) => onChange(a, cannabis)} options={YES_NO_ANY} />
+      <SelectField label="Cannabis (21+)" value={cannabis} onChange={(c) => onChange(alcohol, c)} options={YES_NO_ANY} />
     </fieldset>
   );
 }

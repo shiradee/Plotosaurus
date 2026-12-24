@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import type { PersonAnswers, PlannerSetup } from "@/lib/types";
 import { DISTANCES, FAMILIARITY, ROUTES, PAYERS, SETTINGS } from "@/lib/options";
 import { Wordmark } from "./Brand";
-import { BUDGET_PRESETS, Availability, ChoiceList, MoneyInput, NeedsRows, Progress, StyleFields, emptyAnswers } from "./Fields";
+import { BUDGET_PRESETS, Availability, ChoiceList, MoneyInput, NeedsRows, Progress, RadioField, SelectField, StyleFields, emptyAnswers } from "./Fields";
 
 type StepId = "about" | "when" | "style";
 
@@ -119,12 +119,12 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
                 <input type="text" value={setup.partnerName} maxLength={40} autoComplete="off" onChange={(e) => set({ partnerName: e.target.value })} />
               </label>
             </div>
-            <ChipChoice legend={`How well do you know ${them}?`} value={setup.familiarity}
+            <SelectField label={`How well do you know ${them}?`} value={setup.familiarity}
               onChange={(familiarity) => set({ familiarity, wantsInput: familiarity !== "know_well" ? true : setup.wantsInput })}
               options={FAMILIARITY.map((f) => ({ value: f.value, label: f.label }))}
               note="Early dates get public, easy-to-talk places and an easy end time. Couples who know each other well get more new things to try." />
             <div className="stack-sm">
-              <ChipChoice legend={`Ask ${them} for input?`} hint={setup.familiarity !== "know_well" ? "Recommended, since you're still getting to know each other." : "They answer a few questions. No account needed."}
+              <RadioField label={`Ask ${them} for input?`} hint={setup.familiarity !== "know_well" ? "Recommended, since you're still getting to know each other." : "They answer a few questions. No account needed."}
                 value={setup.wantsInput} onChange={(wantsInput) => set({ wantsInput })}
                 options={[{ value: true, label: "Yes, send them a link" }, { value: false, label: "No, I'll plan it myself" }]} />
               <details className="tooltip">
@@ -137,7 +137,7 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
                 </ol>
               </details>
             </div>
-            <ChipChoice legend="Who's paying?" value={setup.payer} onChange={(payer) => set({ payer })}
+            <SelectField label="Who's paying?" value={setup.payer} onChange={(payer) => set({ payer })}
               options={PAYERS.map((p) => ({ value: p.value, label: p.label }))}
               note={setup.payer === "them" ? (setup.wantsInput ? `${them} sets the budget on their link. You'll still enter a best guess in case they don't answer.` : "You'll enter a best guess of their budget.") : setup.payer === "both" && setup.wantsInput ? "You each enter a budget. Plans stay within the lower one." : undefined} />
             {needsInviteCode && !startInDemo && (demo ? (
@@ -160,7 +160,7 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
           <>
             <h1>When, where and budget</h1>
             <Availability value={answers.availability} onChange={(availability) => setA({ availability })} />
-            <ChipChoice legend="Going out or staying in?" value={setup.setting} onChange={(setting) => set({ setting })} options={SETTINGS.map((s) => ({ value: s.value, label: s.label }))} />
+            <SelectField label="Going out or staying in?" value={setup.setting} onChange={(setting) => set({ setting })} options={SETTINGS.map((s) => ({ value: s.value, label: s.label }))} />
             {setup.setting !== "home" && (
               <>
                 <div className="stack-sm">
@@ -170,7 +170,7 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
                     <p className="notice small">At least one plan will be a day trip in this range. Pick an All day time above to leave room for the drive.</p>
                   )}
                   {setup.distance !== 10 && (
-                    <ChipChoice legend="Stops" value={setup.route ?? "one_area"} onChange={(route) => set({ route })}
+                    <RadioField label="Stops" value={setup.route ?? "one_area"} onChange={(route) => set({ route })}
                       options={ROUTES.map((r) => ({ value: r.value, label: r.label }))}
                       note={ROUTES.find((r) => r.value === (setup.route ?? "one_area"))?.hint} />
                   )}
@@ -224,22 +224,5 @@ export default function PlannerWizard({ needsInviteCode, startInDemo = false }: 
         </div>
       </div>
     </main>
-  );
-}
-
-/** A single choice shown as chips, for short options. */
-function ChipChoice<T extends string | boolean>({ legend, hint, note, value, onChange, options }: {
-  legend: string; hint?: string; note?: string; value: T; onChange: (v: T) => void; options: { value: T; label: string }[];
-}) {
-  return (
-    <fieldset>
-      <legend>{legend}{hint && <span className="hint"> {hint}</span>}</legend>
-      <div className="chips" role="radiogroup" aria-label={legend}>
-        {options.map((o) => (
-          <button key={String(o.value)} type="button" role="radio" className="chip" aria-checked={value === o.value} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>
-        ))}
-      </div>
-      {note && <p className="small muted" style={{ margin: 0 }}>{note}</p>}
-    </fieldset>
   );
 }

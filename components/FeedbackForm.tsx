@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { SelectField } from "./Fields";
 
 type YNM = "yes" | "maybe" | "no";
 
@@ -17,19 +18,6 @@ function Rating({ legend, low, high, value, onChange, from = 1, to = 5 }: {
         ))}
       </div>
       <div className="scale-ends"><span>{low}</span><span>{high}</span></div>
-    </fieldset>
-  );
-}
-
-function Pick<T extends string>({ legend, value, onChange, options }: { legend: string; value: T | undefined; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
-  return (
-    <fieldset>
-      <legend>{legend}</legend>
-      <div className="chips" role="radiogroup">
-        {options.map((o) => (
-          <button key={o.value} type="button" role="radio" className="chip" aria-checked={value === o.value} aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>
-        ))}
-      </div>
     </fieldset>
   );
 }
@@ -85,16 +73,16 @@ export default function FeedbackForm({ role, dateRef }: { role: "planner" | "par
         <p className="muted">Plotosaurus is in a private test. Every question is optional.</p>
       </div>
 
-      <Pick legend="Did you go on the date?" value={went} onChange={setWent}
+      <SelectField label="Did you go on the date?" value={went} onChange={setWent}
         options={[{ value: "yes", label: "Yes" }, { value: "not_yet", label: "Not yet" }, { value: "no", label: "No" }]} />
 
       <Rating legend={planned ? "How easy was it to plan the date?" : "How easy was it to give your preferences?"} low="Very hard" high="Very easy" value={planningEase} onChange={setPlanningEase} />
       {planned && went === "yes" && <Rating legend="How easy was it to book?" low="Very hard" high="Very easy" value={bookingEase} onChange={setBookingEase} />}
       {went === "yes" && <Rating legend="Did Plotosaurus help you have a good date?" low="Not at all" high="A lot" value={helped} onChange={setHelped} />}
 
-      <Pick legend="Would you use Plotosaurus again?" value={useAgain} onChange={setUseAgain} options={YES_MAYBE_NO} />
+      <SelectField label="Would you use Plotosaurus again?" value={useAgain} onChange={setUseAgain} options={YES_MAYBE_NO} />
       <Rating legend="How likely are you to recommend Plotosaurus to a friend?" low="Not likely" high="Very likely" from={0} to={10} value={recommend} onChange={setRecommend} />
-      <Pick legend="Would you pay $3 a month for unlimited date planning?" value={wouldPay} onChange={setWouldPay} options={YES_MAYBE_NO} />
+      <SelectField label="Would you pay $3 a month for unlimited date planning?" value={wouldPay} onChange={setWouldPay} options={YES_MAYBE_NO} />
 
       <label className="field">Glitches or bugs <span className="hint">What went wrong, and on which screen?</span>
         <textarea value={bugs} maxLength={4000} onChange={(e) => setBugs(e.target.value)} />

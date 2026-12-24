@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Booking, DateRecord, Plan, TicketStatus } from "@/lib/types";
 import { bookingLink, googleCalendarLink, mapsLink } from "@/lib/links";
 import { MAX_TRIES_PER_STOP, QUIET_WINDOWS, SEATING_LABEL, canPickAnother, isActive, isOutside, statusLine, ticketAnswer, ticketsPending, OCCASIONS, SEATING_PREFS, hostNeeds, prettyPhone, tableWishLine } from "@/lib/booking-shared";
-import { Chips, ChoiceList } from "./Fields";
+import { Chips, RadioField, SelectField } from "./Fields";
 
 export function ReservationRow({ rec, plan, stopIndex, canCall, last }: { rec: DateRecord; plan: Plan; stopIndex: number; canCall: boolean; last: boolean }) {
   if (plan.stops[stopIndex].booking === "buy_tickets") return <TicketRow rec={rec} plan={plan} stopIndex={stopIndex} last={last} />;
@@ -258,20 +258,18 @@ function CallForm({ rec, plan, stopIndex, previous, onCancel }: { rec: DateRecor
             <label className="field">Party size<input type="number" min={1} max={12} required value={partySize} onChange={(e) => setPartySize(Number(e.target.value))} /></label>
             <label className="field">Time<input type="text" required pattern="^\d{1,2}:\d{2}\s?[AaPp][Mm]$" value={time} onChange={(e) => setTime(e.target.value)} placeholder="7:00 PM" /></label>
           </div>
-          <ChoiceList legend="If that time isn't available" value={flex} onChange={setFlex} options={FLEX} />
+          <SelectField label="If that time isn't available" value={flex} onChange={setFlex} options={FLEX} />
         </>)}
 
         {row("name", "Name", name, <input aria-label="Name for the reservation" type="text" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />)}
 
         {row("occasion", "Occasion", occasion, (
-          <div className="chips">
-            {OCCASIONS.map((o) => <button key={o} type="button" className="chip" aria-pressed={occasion === o} onClick={() => setOccasion(o)}>{o}</button>)}
-          </div>
+          <SelectField label="Occasion" value={occasion} onChange={setOccasion} options={OCCASIONS.map((o) => ({ value: o, label: o }))} />
         ))}
 
         {row("table", "Table preference", seating.length ? `${seating.join(", then ")} · ${wishRequired ? "Don't book" : "Book anyway"}` : "None", <>
           <Chips legend="Tap in order of importance" options={SEATING_PREFS} value={seating} onChange={setSeating} />
-          {seating.length > 0 && <ChoiceList legend="If preference not available" value={wishRequired} onChange={setWishRequired} options={WISH_MUST} />}
+          {seating.length > 0 && <RadioField label="If preference not available" value={wishRequired} onChange={setWishRequired} options={WISH_MUST} />}
         </>, seating.length ? "Edit" : "Add")}
 
         {row("notes", "Notes for the host", notes || "None",
