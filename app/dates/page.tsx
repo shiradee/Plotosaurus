@@ -9,25 +9,12 @@ import PhoneLink from "@/components/PhoneLink";
 import { phoneForEmail, showPhone } from "@/lib/phone";
 import { currentEmail, getUserDates } from "@/lib/auth";
 import { findByToken } from "@/lib/store";
-import { effectiveStatus } from "@/lib/merge";
-import { formatDay } from "@/lib/options";
+import { statusText } from "@/lib/status";
 import { ReuseDate } from "@/components/PlanActions";
 import type { DateRecord } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "My dates · Plotosaurus", robots: { index: false } };
-
-function statusText(rec: DateRecord) {
-  if (rec.chosen) {
-    const plan = rec.rounds[rec.chosen.round]?.plans[rec.chosen.index];
-    return plan ? `Planned for ${formatDay(plan.date)}` : "Planned";
-  }
-  if (rec.rounds.length) return "Plans ready to choose from";
-  const s = effectiveStatus(rec);
-  if (s === "waiting") return `Waiting for ${rec.setup.partnerName} to respond`;
-  if (s === "expired") return `${rec.setup.partnerName} didn't respond in time`;
-  return "Ready to make plans";
-}
 
 export default async function MyDates({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const favOnly = (await searchParams).show === "favorites";
