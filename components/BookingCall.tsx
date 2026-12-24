@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Booking, DateRecord, Plan, TicketStatus } from "@/lib/types";
 import { bookingLink, googleCalendarLink, mapsLink } from "@/lib/links";
 import { MAX_TRIES_PER_STOP, QUIET_WINDOWS, SEATING_LABEL, canPickAnother, isActive, isOutside, statusLine, ticketAnswer, ticketsPending, OCCASIONS, SEATING_PREFS, hostNeeds, prettyPhone, tableWishLine } from "@/lib/booking-shared";
-import { Chips, ChoiceList } from "./Fields";
+import { Chips, ChoiceList, SelectField } from "./Fields";
 
 export function ReservationRow({ rec, plan, stopIndex, canCall, last }: { rec: DateRecord; plan: Plan; stopIndex: number; canCall: boolean; last: boolean }) {
   if (plan.stops[stopIndex].booking === "buy_tickets") return <TicketRow rec={rec} plan={plan} stopIndex={stopIndex} last={last} />;
@@ -264,9 +264,7 @@ function CallForm({ rec, plan, stopIndex, previous, onCancel }: { rec: DateRecor
         {row("name", "Name", name, <input aria-label="Name for the reservation" type="text" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />)}
 
         {row("occasion", "Occasion", occasion, (
-          <div className="chips">
-            {OCCASIONS.map((o) => <button key={o} type="button" className="chip" aria-pressed={occasion === o} onClick={() => setOccasion(o)}>{o}</button>)}
-          </div>
+          <SelectField label="Occasion" value={occasion} onChange={setOccasion} options={OCCASIONS.map((o) => ({ value: o, label: o }))} />
         ))}
 
         {row("table", "Table preference", seating.length ? `${seating.join(", then ")} · ${wishRequired ? "Don't book" : "Book anyway"}` : "None", <>

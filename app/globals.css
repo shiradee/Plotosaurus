@@ -94,6 +94,14 @@ legend { font-weight: 600; font-size: 15px; padding: 0; margin-bottom: 8px; }
 .choice[aria-pressed=true], .choice[aria-checked=true] { border-color: var(--teal); background: var(--tint); box-shadow: inset 0 0 0 1px var(--teal); }
 .choice:disabled { opacity: .55; cursor: not-allowed; }
 
+/* Pick one: a dropdown. Pick several: chips. */
+.select-field { display: grid; gap: 6px; }
+.select-field label { font-weight: 600; font-size: 15px; }
+.select-field select {
+  appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 44px; text-overflow: ellipsis;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23173f47' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center;
+}
+
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   font: inherit; font-size: 14px; color: var(--ink); background: #fff; border: 1.5px solid var(--control); border-radius: 99px; padding: 8px 14px; min-height: 44px; cursor: pointer;
