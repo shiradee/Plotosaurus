@@ -218,8 +218,6 @@ function Waiting({ rec, partnerUrl, busy, onSkip }: { rec: DateRecord; partnerUr
         </div>
       </div>
 
-      <p className="muted">{them} hasn&apos;t answered yet.</p>
-
       <button className="btn secondary" onClick={onSkip}>Make plans now</button>
     </>
   );
